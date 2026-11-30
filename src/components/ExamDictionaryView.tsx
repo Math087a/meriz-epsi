@@ -254,6 +254,7 @@ export function ExamDictionaryView({ exam, dispatch, readOnly = false }: ExamDic
                             type="text"
                             defaultValue={group.name}
                             onBlur={(e) => handleRenameGroup(group.kind, group.name, e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
                             className="rounded border border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold text-ink hover:border-line-strong focus:border-line-strong focus:bg-surface focus:outline-none"
                           />
                         ) : (

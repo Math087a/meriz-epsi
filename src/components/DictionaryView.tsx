@@ -137,12 +137,26 @@ export function DictionaryView({ mcd, dispatch, readOnly = false }: { mcd: Mcd; 
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <button type="button" aria-expanded={!closed} aria-label={t('Afficher les propriétés de {0}', [group.name])}
                     onClick={() => setCollapsed(value => { const next = new Set(value); if (closed) next.delete(group.id); else next.add(group.id); return next })}
-                    className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-left text-sm font-semibold">
-                    <span className="w-3 shrink-0 text-xs text-ink-soft" aria-hidden="true">{closed ? '▸' : '▾'}</span><span className="min-w-0 break-words [overflow-wrap:anywhere]">{group.name}</span><span className="shrink-0 text-xs font-normal text-ink-soft">{group.properties.length}</span>
+                    className="inline-flex min-h-8 shrink-0 items-center gap-1.5 text-left text-sm font-semibold">
+                    <span className="w-3 shrink-0 text-xs text-ink-soft" aria-hidden="true">{closed ? '▸' : '▾'}</span>
                   </button>
+                  {group.kind !== 'unplaced' && !readOnly ? (
+                    <input
+                      type="text"
+                      value={group.name}
+                      aria-label={group.kind === 'tables' ? t('Renommer l’entité {0}', [group.name]) : t('Renommer l’association {0}', [group.name])}
+                      onChange={e => dispatch({ type: group.kind === 'tables' ? 'RENAME_ENTITY' : 'RENAME_ASSOCIATION', id: group.id, name: e.target.value })}
+                      className="min-h-8 min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-0.5 text-sm font-semibold text-ink hover:border-line-strong focus:border-line-strong focus:bg-surface focus:outline-none"
+                    />
+                  ) : (
+                    <span className="min-w-0 flex-1 break-words text-sm font-semibold [overflow-wrap:anywhere]">{group.name}</span>
+                  )}
+                  <span className="shrink-0 text-xs font-normal text-ink-soft">{group.properties.length}</span>
                   {!readOnly && <><Button size="sm" variant="ghost" onClick={() => add(group.id)} aria-label={t('Ajouter une propriété dans {0}', [group.name])}><Icon name="plus" size={14} /><span className="hidden sm:inline">{t('Propriété')}</span></Button>
                     {group.kind === 'tables' && <button type="button" onClick={() => setPendingTable(group.id)} className="inline-flex min-h-8 shrink-0 items-center rounded-lg px-2 text-ink-soft hover:bg-danger-soft hover:text-danger"
-                      aria-label={t('Supprimer la table {0}', [group.name])} title={t('Supprimer la table {0}', [group.name])}><Icon name="trash" size={16} /></button>}</>}
+                      aria-label={t('Supprimer la table {0}', [group.name])} title={t('Supprimer la table {0}', [group.name])}><Icon name="trash" size={16} /></button>}
+                    {group.kind === 'associations' && <button type="button" onClick={() => { dispatch({ type: 'DELETE_ASSOCIATION', id: group.id }); toast(t('Association supprimée. Ctrl+Z permet d’annuler.')) }} className="inline-flex min-h-8 shrink-0 items-center rounded-lg px-2 text-ink-soft hover:bg-danger-soft hover:text-danger"
+                      aria-label={t('Supprimer l’association {0}', [group.name])} title={t('Supprimer l’association {0}', [group.name])}><Icon name="trash" size={16} /></button>}</>}
                 </div>
               </th></tr>
               {!closed && !group.properties.length && <tr className="block lg:table-row"><td colSpan={6} className="block border-b border-line px-4 py-3 text-xs text-ink-soft lg:table-cell">{t('Aucune propriété dans ce groupe.')}</td></tr>}

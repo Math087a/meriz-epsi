@@ -47,7 +47,7 @@ const iconProps = {
 } as const
 
 /** Sous-barre de la vue MCD : ajout d'éléments, vérification, génération. */
-export function McdToolbar({ state, dispatch, problems, onGenerate, onVerify, canGenerate = true, readOnly = false, onSelectElement, pencil, panel }: McdToolbarProps) {
+export function McdToolbar({ state: _state, dispatch, problems, onGenerate, onVerify, canGenerate = true, readOnly = false, onSelectElement, pencil, panel }: McdToolbarProps) {
   useLanguage()
   const { screenToFlowPosition, fitView } = useReactFlow()
   const setStatus = useToast()
@@ -105,16 +105,13 @@ export function McdToolbar({ state, dispatch, problems, onGenerate, onVerify, ca
   const handleHeritageClick = () => {
     const id = newId()
     const pos = nextPosition()
-    const defaultParent = state?.mcd.entities[0]?.id ?? ''
-    const defaultChild = state?.mcd.entities[1]?.id
-    const defaultChildren = defaultChild ? [defaultChild] : []
 
     dispatch({
       type: 'ADD_INHERITANCE',
       id,
       position: pos,
-      parentId: defaultParent,
-      childIds: defaultChildren,
+      parentId: '',
+      childIds: [],
       constraint: 'none',
     })
     onSelectElement?.(id)

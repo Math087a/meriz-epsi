@@ -8,6 +8,7 @@ import {
   applyEdgeChanges,
   applyNodeChanges,
   Background,
+  ConnectionMode,
   ReactFlow,
   SelectionMode,
   useReactFlow,
@@ -21,6 +22,7 @@ import type {
   OnConnectEnd,
   OnConnectStart,
   OnNodeDrag,
+  OnSelectionChangeFunc,
 } from '@xyflow/react'
 import { anchorBox, pickAnchors, pickAnchorsTowards } from './anchors'
 import { mcdToFlow } from './mcdToFlow'
@@ -399,8 +401,6 @@ export function McdCanvas({
   const onNodesChange = useCallback(
     (changes: NodeChange<McdFlowNode>[]) => {
       setNodes((current) => applyNodeChanges(changes, current))
-      const selectedAdds: string[] = []
-      const selectedRemoves: string[] = []
       for (const change of changes) {
         if (change.type === 'position' && change.position && change.dragging !== true) {
           /*
@@ -417,21 +417,10 @@ export function McdCanvas({
             position: change.position,
             gesture: gesture.token() ?? undefined,
           })
-        } else if (change.type === 'select') {
-          if (change.selected) selectedAdds.push(change.id)
-          else selectedRemoves.push(change.id)
         }
       }
-      if (selectedAdds.length > 0 || selectedRemoves.length > 0) {
-        onSelectionChange((previous) => {
-          const nodeIds = new Set(previous.nodeIds)
-          for (const id of selectedRemoves) nodeIds.delete(id)
-          for (const id of selectedAdds) nodeIds.add(id)
-          return { ...previous, nodeIds }
-        })
-      }
     },
-    [dispatch, gesture, onSelectionChange],
+    [dispatch, gesture],
   )
 
   const onNodeDragStart = useCallback<OnNodeDrag<McdFlowNode>>(() => {
@@ -472,22 +461,26 @@ export function McdCanvas({
   const onEdgesChange = useCallback(
     (changes: EdgeChange<LegFlowEdge>[]) => {
       setEdges((current) => applyEdgeChanges(changes, current))
-      const selectedAdds: string[] = []
-      const selectedRemoves: string[] = []
-      for (const change of changes) {
-        if (change.type === 'select') {
-          if (change.selected) selectedAdds.push(change.id)
-          else selectedRemoves.push(change.id)
+    },
+    [],
+  )
+
+  const handleFlowSelectionChange = useCallback<OnSelectionChangeFunc<McdFlowNode, LegFlowEdge>>(
+    ({ nodes: selectedNodes, edges: selectedEdges }) => {
+      onSelectionChange((previous) => {
+        if (
+          previous.nodeIds.size === selectedNodes.length &&
+          previous.edgeIds.size === selectedEdges.length &&
+          selectedNodes.every((n) => previous.nodeIds.has(n.id)) &&
+          selectedEdges.every((e) => previous.edgeIds.has(e.id))
+        ) {
+          return previous
         }
-      }
-      if (selectedAdds.length > 0 || selectedRemoves.length > 0) {
-        onSelectionChange((previous) => {
-          const edgeIds = new Set(previous.edgeIds)
-          for (const id of selectedRemoves) edgeIds.delete(id)
-          for (const id of selectedAdds) edgeIds.add(id)
-          return { ...previous, edgeIds }
-        })
-      }
+        return {
+          nodeIds: new Set(selectedNodes.map((n) => n.id)),
+          edgeIds: new Set(selectedEdges.map((e) => e.id)),
+        }
+      })
     },
     [onSelectionChange],
   )
@@ -501,10 +494,18 @@ export function McdCanvas({
   const isValidConnection = useCallback<IsValidConnection<LegFlowEdge>>(
     (connection) => {
       if (canCreateLeg(state.mcd, connection.source, connection.target)) return true
+      if (canCreateLeg(state.mcd, connection.target, connection.source)) return true
       const isInheritanceLink =
-        state.mcd.inheritances?.some((i) => i.id === connection.source) &&
+        (state.mcd.inheritances?.some((i) => i.id === connection.source) &&
+          state.mcd.entities.some((e) => e.id === connection.target)) ||
+        (state.mcd.inheritances?.some((i) => i.id === connection.target) &&
+          state.mcd.entities.some((e) => e.id === connection.source))
+      if (isInheritanceLink) return true
+      const bothEntities =
+        connection.source !== connection.target &&
+        state.mcd.entities.some((e) => e.id === connection.source) &&
         state.mcd.entities.some((e) => e.id === connection.target)
-      return !!isInheritanceLink
+      return bothEntities
     },
     [state.mcd],
   )
@@ -515,20 +516,57 @@ export function McdCanvas({
         dispatch({ type: 'ADD_LEG', associationId: connection.source, entityId: connection.target })
         return
       }
+      if (canCreateLeg(state.mcd, connection.target, connection.source)) {
+        dispatch({ type: 'ADD_LEG', associationId: connection.target, entityId: connection.source })
+        return
+      }
 
-      const inh = state.mcd.inheritances?.find((i) => i.id === connection.source)
-      if (inh && state.mcd.entities.some((e) => e.id === connection.target)) {
+      const inhFromSource = state.mcd.inheritances?.find((i) => i.id === connection.source)
+      if (inhFromSource && state.mcd.entities.some((e) => e.id === connection.target)) {
         if (connection.sourceHandle === 'top') {
-          dispatch({ type: 'UPDATE_INHERITANCE', id: inh.id, patch: { parentId: connection.target } })
+          dispatch({ type: 'UPDATE_INHERITANCE', id: inhFromSource.id, patch: { parentId: connection.target } })
         } else {
-          const children = inh.childIds.includes(connection.target)
-            ? inh.childIds
-            : [...inh.childIds, connection.target]
-          dispatch({ type: 'UPDATE_INHERITANCE', id: inh.id, patch: { childIds: children } })
+          const children = inhFromSource.childIds.includes(connection.target)
+            ? inhFromSource.childIds
+            : [...inhFromSource.childIds, connection.target]
+          dispatch({ type: 'UPDATE_INHERITANCE', id: inhFromSource.id, patch: { childIds: children } })
         }
+        return
+      }
+
+      const inhFromTarget = state.mcd.inheritances?.find((i) => i.id === connection.target)
+      if (inhFromTarget && state.mcd.entities.some((e) => e.id === connection.source)) {
+        if (connection.targetHandle === 'top') {
+          dispatch({ type: 'UPDATE_INHERITANCE', id: inhFromTarget.id, patch: { parentId: connection.source } })
+        } else {
+          const children = inhFromTarget.childIds.includes(connection.source)
+            ? inhFromTarget.childIds
+            : [...inhFromTarget.childIds, connection.source]
+          dispatch({ type: 'UPDATE_INHERITANCE', id: inhFromTarget.id, patch: { childIds: children } })
+        }
+        return
+      }
+
+      if (
+        connection.source !== connection.target &&
+        state.mcd.entities.some((e) => e.id === connection.source) &&
+        state.mcd.entities.some((e) => e.id === connection.target)
+      ) {
+        const srcPos = state.layout[connection.source] ?? { x: 120, y: 120 }
+        const tgtPos = state.layout[connection.target] ?? { x: 120, y: 120 }
+        dispatch({
+          type: 'ADD_INHERITANCE',
+          position: {
+            x: Math.round((srcPos.x + tgtPos.x) / 2),
+            y: Math.round((srcPos.y + tgtPos.y) / 2),
+          },
+          parentId: connection.target,
+          childIds: [connection.source],
+          constraint: 'none',
+        })
       }
     },
-    [dispatch, state.mcd],
+    [dispatch, state.layout, state.mcd],
   )
 
   /*
@@ -645,6 +683,8 @@ export function McdCanvas({
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
+        onSelectionChange={handleFlowSelectionChange}
+        connectionMode={ConnectionMode.Loose}
         onEdgeClick={(_event, edge) => {
           setStraightEdgeIds((prev) => {
             const next = new Set(prev)

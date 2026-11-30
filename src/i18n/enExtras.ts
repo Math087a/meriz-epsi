@@ -1,5 +1,9 @@
 /** Phrases contextualisées et accords. */
 export const englishExtras: Readonly<Record<string, string>> = {
+  "Renommer l’entité {0}": "Rename entity {0}",
+  "Renommer l’association {0}": "Rename association {0}",
+  "Association supprimée. Ctrl+Z permet d’annuler.": "Association deleted. Ctrl+Z to undo.",
+  "Supprimer l’association {0}": "Delete association {0}",
   "Navigation": "Navigation",
   "Agrandir le volet gauche": "Expand left panel",
   "Réduire le volet gauche": "Collapse left panel",
