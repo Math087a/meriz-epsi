@@ -48,7 +48,7 @@ export function AssociationNode({ data, selected, isConnectable }: NodeProps<Ass
             className="nodrag nopan inline-flex shrink-0 flex-col items-center justify-center rounded border border-line-strong bg-surface px-1.5 py-0.5 font-mono text-xs leading-none text-ink hover:bg-surface-soft"
           >
             <span>{showComments ? '>' : '<'}</span>
-            <span className="mt-0.5 font-sans text-[8px] font-normal text-ink-soft">{t("commentaire")}</span>
+            <span className="mt-0.5 font-sans text-[9px] font-semibold text-accent-ink">{t("commentaire")}</span>
           </button>
         )}
       </div>
@@ -63,7 +63,7 @@ export function AssociationNode({ data, selected, isConnectable }: NodeProps<Ass
                 </span>
               </div>
               {showComments && attribute.comment?.trim() && (
-                <p className="mt-0.5 whitespace-pre-wrap break-words text-center text-micro leading-snug text-ink-soft">
+                <p className="mt-1 rounded border border-line-strong bg-surface px-2 py-1 whitespace-pre-wrap break-words text-center text-micro leading-snug text-ink">
                   {attribute.comment}
                 </p>
               )}

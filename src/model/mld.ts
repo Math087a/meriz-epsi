@@ -31,6 +31,8 @@ export interface MldTable {
   id: string
   name: string
   columns: MldColumn[]
+  /** Vrai si cette table provient d'une association (table de jonction). */
+  fromAssociation?: boolean
 }
 
 /**
@@ -254,7 +256,7 @@ function buildJunctionTable(
     })
   }
 
-  return { id: association.id, name: association.name, columns }
+  return { id: association.id, name: association.name, columns, fromAssociation: true }
 }
 
 /** Retrouve la propriété d'origine d'une FK, sans découper les identifiants importés. */

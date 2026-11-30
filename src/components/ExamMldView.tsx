@@ -64,7 +64,7 @@ export function ExamMldView({ mcd, exam, dispatch, readOnly = false }: ExamMldVi
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-4">
-        {mcd.entities.length > 0 && (
+        {(mcd.entities.length > 0 || mcd.associations.length > 0) && (
           <div className="flex flex-wrap items-start gap-4">
             {mcd.entities.map((entity) => (
               <div key={entity.id} className="min-w-52 rounded-card border border-line-strong bg-surface shadow-soft">
@@ -95,6 +95,42 @@ export function ExamMldView({ mcd, exam, dispatch, readOnly = false }: ExamMldVi
                         </li>
                       )
                     })
+                  )}
+                </ul>
+              </div>
+            ))}
+            {mcd.associations.map((association) => (
+              <div key={association.id} className="min-w-52 rounded-card border border-line-strong bg-surface shadow-soft">
+                <h2 className="rounded-t-lg border-b border-line bg-accent px-3 py-1.5 text-center text-sm font-semibold tracking-tight text-on-accent">
+                  {association.name}
+                </h2>
+                <ul className="px-3 py-2 font-mono text-xs leading-6">
+                  {association.legs.map((leg) => {
+                    const targetEntity = mcd.entities.find((e) => e.id === leg.entityId)
+                    return (
+                      <li key={leg.id} className="flex items-baseline gap-2 text-ink-soft">
+                        <span>→ {targetEntity?.name ?? leg.entityId}</span>
+                        <span className="ml-auto text-micro">
+                          ({leg.cardinality.min},{leg.cardinality.max})
+                        </span>
+                      </li>
+                    )
+                  })}
+                  {association.attributes.map((ref) => {
+                    const prop = findProperty(mcd, ref.propertyId)
+                    if (!prop) return null
+                    return (
+                      <li key={ref.propertyId} className="flex items-baseline gap-2">
+                        <span>{prop.name}</span>
+                        <span className="text-ink-soft">
+                          {prop.type}
+                          {prop.size ? `(${prop.size})` : ''}
+                        </span>
+                      </li>
+                    )
+                  })}
+                  {association.legs.length === 0 && association.attributes.length === 0 && (
+                    <li className="italic text-ink-soft">{t('Aucune patte ni attribut')}</li>
                   )}
                 </ul>
               </div>

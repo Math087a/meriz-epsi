@@ -60,7 +60,11 @@ export function MldView({ tables, hasErrors }: MldViewProps) {
         <div className="flex flex-wrap items-start gap-4 pb-6">
           {tables.map((table) => (
             <div key={table.id} className="min-w-56 rounded-card border border-line-strong bg-surface shadow-soft">
-              <h2 className="rounded-t-lg border-b border-line bg-shell px-3 py-1.5 text-center text-sm font-semibold tracking-tight">
+              <h2
+                className={`rounded-t-lg border-b border-line px-3 py-1.5 text-center text-sm font-semibold tracking-tight ${
+                  table.fromAssociation ? 'bg-accent text-on-accent' : 'bg-shell'
+                }`}
+              >
                 {table.name}
               </h2>
               <ul className="px-3 py-2 font-mono text-xs leading-6">

@@ -1,5 +1,6 @@
 /** Phrases contextualisées et accords. */
 export const englishExtras: Readonly<Record<string, string>> = {
+  "Aucune patte ni attribut": "No legs or attributes",
   "Commentaire": "Comment",
   "Commentaire...": "Comment...",
   "Commentaire de {0}": "Comment for {0}",
