@@ -1,0 +1,148 @@
+{
+  "format": "meriz-mcd",
+  "version": 2,
+  "name": "Guide_Complet_Cardinalites_Merise",
+  "mcd": {
+    "properties": [
+      { "id": "p-1", "name": "id_client", "type": "entier" },
+      { "id": "p-2", "name": "nom_client", "type": "texte", "size": 50 },
+      { "id": "p-3", "name": "id_commande", "type": "entier" },
+      { "id": "p-4", "name": "date_commande", "type": "date" },
+      { "id": "p-5", "name": "id_article", "type": "entier" },
+      { "id": "p-6", "name": "designation", "type": "texte", "size": 100 },
+      { "id": "p-7", "name": "prix_unitaire", "type": "decimal", "size": 10 },
+      { "id": "p-8", "name": "quantite", "type": "entier" },
+      { "id": "p-9", "name": "id_immatriculation", "type": "texte", "size": 10 },
+      { "id": "p-10", "name": "modele", "type": "texte", "size": 50 }
+    ],
+    "entities": [
+      {
+        "id": "e-client",
+        "name": "Client",
+        "attributes": [
+          { "order": 0, "propertyId": "p-1", "isIdentifier": true },
+          { "order": 1, "propertyId": "p-2", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "e-commande",
+        "name": "Commande",
+        "attributes": [
+          { "order": 0, "propertyId": "p-3", "isIdentifier": true },
+          { "order": 1, "propertyId": "p-4", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "e-article",
+        "name": "Article",
+        "attributes": [
+          { "order": 0, "propertyId": "p-5", "isIdentifier": true },
+          { "order": 1, "propertyId": "p-6", "isIdentifier": false },
+          { "order": 2, "propertyId": "p-7", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "e-vehicule",
+        "name": "Vehicule_Fonction",
+        "attributes": [
+          { "order": 0, "propertyId": "p-9", "isIdentifier": true },
+          { "order": 1, "propertyId": "p-10", "isIdentifier": false }
+        ]
+      }
+    ],
+    "associations": [
+      {
+        "id": "a-passer",
+        "name": "passer",
+        "attributes": [],
+        "legs": [
+          {
+            "id": "leg-client-passer",
+            "entityId": "e-client",
+            "cardinality": { "min": 0, "max": "n" }
+          },
+          {
+            "id": "leg-commande-passer",
+            "entityId": "e-commande",
+            "cardinality": { "min": 1, "max": 1 }
+          }
+        ]
+      },
+      {
+        "id": "a-contenir",
+        "name": "contenir",
+        "attributes": [
+          { "order": 0, "propertyId": "p-8", "isIdentifier": false }
+        ],
+        "legs": [
+          {
+            "id": "leg-commande-contenir",
+            "entityId": "e-commande",
+            "cardinality": { "min": 1, "max": "n" }
+          },
+          {
+            "id": "leg-article-contenir",
+            "entityId": "e-article",
+            "cardinality": { "min": 0, "max": "n" }
+          }
+        ]
+      },
+      {
+        "id": "a-attribuer",
+        "name": "attribuer",
+        "attributes": [],
+        "legs": [
+          {
+            "id": "leg-client-attribuer",
+            "entityId": "e-client",
+            "cardinality": { "min": 0, "max": 1 }
+          },
+          {
+            "id": "leg-vehicule-attribuer",
+            "entityId": "e-vehicule",
+            "cardinality": { "min": 1, "max": 1 }
+          }
+        ]
+      }
+    ],
+    "postits": [
+      {
+        "id": "post-methode",
+        "title": "LA REGLE D OR DES 2 QUESTIONS",
+        "content": "Pour trouver une cardinalite, place-toi TOUJOURS sur une entite et pose 2 questions distinctes :\n\n1. MINIMUM (0 ou 1) :\n'Un [A] participe-t-il obligatoirement a l'association ?'\n- 0 = Facultatif (il peut exister sans aucun lien)\n- 1 = Obligatoire (il doit obligatoirement etre lie)\n\n2. MAXIMUM (1 ou n) :\n'Un [A] peut-il etre lie a plusieurs [B] ?'\n- 1 = Au plus un seul\n- n = Plusieurs possibles",
+        "mode": "text",
+        "color": "yellow"
+      },
+      {
+        "id": "post-exemples",
+        "title": "LES 4 COMBINAISONS CLASSIQUES",
+        "content": "- 0,1 : Facultatif au plus 1 (Ex: Client -> Vehicule : un client peut n'avoir aucune voiture de fonction, et au max 1).\n\n- 1,1 : Obligatoire et unique (Ex: Commande -> Client : une commande appartient obligatoirement a un et un seul client).\n\n- 0,n : Facultatif et multiple (Ex: Client -> Commande : un client peut n'avoir encore rien commande (0) ou avoir 50 commandes (n)).\n\n- 1,n : Obligatoire et multiple (Ex: Commande -> Article : un panier valide doit contenir au moins 1 article, ou plusieurs).",
+        "mode": "text",
+        "color": "green"
+      },
+      {
+        "id": "post-mld",
+        "title": "IMPACT SUR LE MLD / SQL",
+        "content": "- Si patte (X,1) et patte (X,n) :\nLa cle etrangere (FK) migre TOUJOURS du cote du (X,1). Ex: Commande recoit id_client.\n\n- Si deux pattes a max 'n' (ex: (1,n) et (0,n)) :\nL'association devient une TABLE DE LIAISON dont la cle primaire est composee des deux cles (id_commande + id_article).",
+        "mode": "text",
+        "color": "blue"
+      }
+    ]
+  },
+  "layout": {
+    "e-client": { "x": 60, "y": 80 },
+    "a-passer": { "x": 360, "y": 80 },
+    "e-commande": { "x": 640, "y": 80 },
+    "a-contenir": { "x": 960, "y": 80 },
+    "e-article": { "x": 1260, "y": 80 },
+    "a-attribuer": { "x": 60, "y": 320 },
+    "e-vehicule": { "x": 60, "y": 480 },
+    "post-methode": { "x": 360, "y": 260 },
+    "post-exemples": { "x": 780, "y": 260 },
+    "post-mld": { "x": 1200, "y": 260 }
+  },
+  "mpd": {
+    "dialect": "mysql",
+    "overrides": {}
+  }
+}

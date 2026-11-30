@@ -1,18 +1,69 @@
-import { useContext, useEffect, useState } from 'react'
-import { NodeResizer } from '@xyflow/react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useReactFlow } from '@xyflow/react'
 import type { NodeProps } from '@xyflow/react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import { McdDispatchContext } from './dispatchContext'
 import type { PostItFlowNode } from './mcdToFlow'
 import { mcdToMld } from '../model/mld'
 import { EXAM_MODE } from '../lib/examMode'
 
-export function PostItNode({ data, selected }: NodeProps<PostItFlowNode>) {
+const POSTIT_MIN_WIDTH = 224
+const POSTIT_MAX_WIDTH = 800
+
+export function PostItNode({ id, data, selected, positionAbsoluteX }: NodeProps<PostItFlowNode>) {
   const dispatch = useContext(McdDispatchContext)
+  const { getZoom, setNodes } = useReactFlow()
   const { postit, mcd } = data
   const [content, setContent] = useState(postit.content)
   const [isEditingTitle, setIsEditingTitle] = useState(false)
+  const [width, setWidth] = useState(256)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const isMldMode = !EXAM_MODE && postit.mode === 'mld'
   const [title, setTitle] = useState(postit.title || (isMldMode ? 'MLD Dynamique' : 'Mémo'))
+
+  useLayoutEffect(() => {
+    const el = textareaRef.current
+    if (!el || isMldMode) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.max(72, el.scrollHeight)}px`
+  }, [content, width, isMldMode])
+
+  const handleLeftResizeDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.stopPropagation()
+    event.preventDefault()
+    const handle = event.currentTarget
+    handle.setPointerCapture(event.pointerId)
+    const startClientX = event.clientX
+    const startWidth = width
+    const startNodeX = positionAbsoluteX
+    const zoom = getZoom() || 1
+    let latestNodeX = startNodeX
+
+    const onMove = (moveEvent: globalThis.PointerEvent) => {
+      const dx = (moveEvent.clientX - startClientX) / zoom
+      const nextWidth = Math.round(Math.min(POSTIT_MAX_WIDTH, Math.max(POSTIT_MIN_WIDTH, startWidth - dx)))
+      const deltaNodeX = startWidth - nextWidth
+      latestNodeX = startNodeX + deltaNodeX
+      setWidth(nextWidth)
+      setNodes((nodes) =>
+        nodes.map((n) => (n.id === id ? { ...n, position: { ...n.position, x: latestNodeX } } : n)),
+      )
+    }
+
+    const onUp = () => {
+      handle.removeEventListener('pointermove', onMove)
+      setNodes((nodes) => {
+        const node = nodes.find((n) => n.id === id)
+        if (node && dispatch) {
+          dispatch({ type: 'MOVE_NODE', id, position: { x: latestNodeX, y: node.position.y } })
+        }
+        return nodes
+      })
+    }
+
+    handle.addEventListener('pointermove', onMove)
+    handle.addEventListener('pointerup', onUp, { once: true })
+  }
 
   useEffect(() => {
     setContent(postit.content)
@@ -52,7 +103,8 @@ export function PostItNode({ data, selected }: NodeProps<PostItFlowNode>) {
 
   return (
     <div
-      className={`relative flex h-full w-full min-h-36 min-w-56 flex-col rounded-lg border p-3 font-sans shadow-md transition-shadow ${
+      style={{ width }}
+      className={`relative flex flex-col rounded-lg border p-3 font-sans shadow-md transition-shadow ${
         postit.color === 'blue'
           ? 'border-sky-300 bg-sky-50 text-sky-950 dark:border-sky-800 dark:bg-sky-950/80 dark:text-sky-100'
           : postit.color === 'green'
@@ -64,13 +116,16 @@ export function PostItNode({ data, selected }: NodeProps<PostItFlowNode>) {
           : ''
       }`}
     >
-      <NodeResizer
-        minWidth={224}
-        minHeight={144}
-        isVisible={selected}
-        lineClassName="!border-mark"
-        handleClassName="!h-2.5 !w-2.5 !rounded-sm !border-mark !bg-surface"
-      />
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Redimensionner la largeur du post-it"
+        title="Glisser le bord gauche pour redimensionner la largeur"
+        onPointerDown={handleLeftResizeDown}
+        className="nodrag nopan group absolute bottom-2 -left-1.5 top-2 flex w-3 cursor-ew-resize items-center justify-center"
+      >
+        <span className={`h-8 w-1 rounded-full transition-colors ${selected ? 'bg-mark' : 'bg-black/20 group-hover:bg-mark dark:bg-white/25'}`} />
+      </div>
       <div className="mb-2 flex items-center justify-between border-b border-black/10 pb-1.5 dark:border-white/10">
         <div className="flex items-center gap-1.5">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="opacity-70">
@@ -130,17 +185,18 @@ export function PostItNode({ data, selected }: NodeProps<PostItFlowNode>) {
 
       {!isMldMode ? (
         <textarea
+          ref={textareaRef}
           value={content}
           placeholder="Écrivez vos notes, consignes ou mémos ici..."
-          rows={4}
-          className="min-h-20 w-full flex-1 resize-none rounded border-0 bg-transparent p-1 font-mono text-xs leading-relaxed focus:outline-none focus:ring-1 focus:ring-black/20 dark:focus:ring-white/20"
+          rows={1}
+          className="w-full resize-none overflow-hidden rounded border-0 bg-transparent p-1 font-mono text-xs leading-relaxed focus:outline-none focus:ring-1 focus:ring-black/20 dark:focus:ring-white/20"
           onChange={(e) => setContent(e.target.value)}
           onBlur={handleBlurContent}
           onKeyDown={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
         />
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1 text-micro leading-5 font-mono">
+        <div className="pr-1 text-micro leading-5 font-mono">
           {mldTables.length === 0 ? (
             <p className="italic opacity-60">Aucune table MLD générée.</p>
           ) : (
