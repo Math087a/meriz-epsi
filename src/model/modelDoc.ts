@@ -137,6 +137,10 @@ function readProperty(node: YNode): Property {
   if (typeof size === 'number') {
     property.size = size
   }
+  const comment = node.get('comment')
+  if (typeof comment === 'string') {
+    property.comment = comment
+  }
   return property
 }
 
@@ -367,12 +371,16 @@ const PROPERTY_SHAPE: ListShape<Property> = {
     if (property.size !== undefined) {
       node.set('size', property.size)
     }
+    if (property.comment !== undefined) {
+      node.set('comment', property.comment)
+    }
     return node
   },
   update: (node, property) => {
     setIfChanged(node, 'name', property.name)
     setIfChanged(node, 'type', property.type)
     setOptional(node, 'size', property.size)
+    setOptional(node, 'comment', property.comment)
   },
 }
 

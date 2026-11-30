@@ -1,6 +1,6 @@
 import { t } from "../i18n/runtime"
 import { useLanguage } from "../lib/useLanguage"
-import { useContext, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
 import type { Dispatch, PointerEvent } from 'react'
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, getStraightPath, useReactFlow } from '@xyflow/react'
 import type { EdgeProps } from '@xyflow/react'
@@ -27,6 +27,8 @@ export function LegEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
   const dispatch = useContext(McdDispatchContext)
   const { screenToFlowPosition } = useReactFlow()
   const [dragPosition, setDragPosition] = useState<Position | null>(null)
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null)
+  const hasDraggedRef = useRef(false)
   // Même geste que pour un nœud : diffusé pendant qu'il se fait, et une
   // seule étape d'annulation au bout.
   const gesture = useGestureStream(dispatch ?? IGNORE_ACTION)
@@ -52,12 +54,20 @@ export function LegEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
     if (!dispatch) return
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
-    setDragPosition(label)
-    gesture.begin()
+    dragStartRef.current = { x: event.clientX, y: event.clientY }
+    hasDraggedRef.current = false
   }
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
       return
+    }
+    const start = dragStartRef.current
+    if (!hasDraggedRef.current) {
+      if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 3) {
+        return
+      }
+      hasDraggedRef.current = true
+      gesture.begin()
     }
     const position = screenToFlowPosition({ x: event.clientX, y: event.clientY })
     setDragPosition(position)
@@ -73,7 +83,7 @@ export function LegEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
       return
     }
     event.currentTarget.releasePointerCapture(event.pointerId)
-    if (dragPosition && dispatch) {
+    if (hasDraggedRef.current && dragPosition && dispatch) {
       // La position de l'étiquette vit dans le layout, indexée par
       // l'id de la patte : même canal que les nœuds, même undo.
       gesture.commit({
@@ -83,6 +93,8 @@ export function LegEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
         gesture: gesture.token() ?? undefined,
       })
     }
+    dragStartRef.current = null
+    hasDraggedRef.current = false
     setDragPosition(null)
   }
 
