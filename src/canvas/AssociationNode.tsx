@@ -45,9 +45,10 @@ export function AssociationNode({ data, selected, isConnectable }: NodeProps<Ass
             onPointerDown={(e) => e.stopPropagation()}
             aria-label={showComments ? t("Masquer les commentaires") : t("Afficher les commentaires")}
             title={showComments ? t("Masquer les commentaires") : t("Afficher les commentaires")}
-            className="nodrag nopan inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-line-strong bg-surface font-mono text-xs text-ink hover:bg-surface-soft"
+            className="nodrag nopan inline-flex shrink-0 flex-col items-center justify-center rounded border border-line-strong bg-surface px-1.5 py-0.5 font-mono text-xs leading-none text-ink hover:bg-surface-soft"
           >
-            {showComments ? '>' : '<'}
+            <span>{showComments ? '>' : '<'}</span>
+            <span className="mt-0.5 font-sans text-[8px] font-normal text-ink-soft">{t("commentaire")}</span>
           </button>
         )}
       </div>

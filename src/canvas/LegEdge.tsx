@@ -33,22 +33,26 @@ export function LegEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
   // seule étape d'annulation au bout.
   const gesture = useGestureStream(dispatch ?? IGNORE_ACTION)
 
-  // Les nouveaux tracés suivent les ancrages. Clic sur la connexion : bascule ligne droite / orthogonal.
+  // 4 modes : rectangulaire (step), droit dans l'axe (straight-axis), arrondi (curved), droit décalé (straight-offset).
   const [stepPath, stepLabelX, stepLabelY] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, borderRadius: 12, offset: 24 })
   const [straightPath, straightLabelX, straightLabelY] = getStraightPath({ sourceX, sourceY, targetX, targetY })
-  const isStraight = data?.straight === true
-  const automaticPath = isStraight ? straightPath : stepPath
-  const labelX = isStraight ? straightLabelX : stepLabelX
-  const labelY = isStraight ? straightLabelY : stepLabelY
-  const label = dragPosition ?? data?.labelPosition ?? { x: labelX, y: labelY }
+  const mode = dragPosition ? 'curved' : (data?.edgeMode ?? (data?.labelPosition ? 'curved' : 'step'))
+  const label =
+    mode === 'step'
+      ? { x: stepLabelX, y: stepLabelY }
+      : mode === 'straight-axis'
+        ? { x: straightLabelX, y: straightLabelY }
+        : (dragPosition ?? data?.labelPosition ?? { x: stepLabelX, y: stepLabelY })
   const controlX = 2 * label.x - (sourceX + targetX) / 2
   const controlY = 2 * label.y - (sourceY + targetY) / 2
-  const hasCustomLabel = Boolean(dragPosition || data?.labelPosition)
-  const path = hasCustomLabel
-    ? isStraight
-      ? `M ${sourceX},${sourceY} L ${label.x},${label.y} L ${targetX},${targetY}`
-      : `M ${sourceX},${sourceY} Q ${controlX},${controlY} ${targetX},${targetY}`
-    : automaticPath
+  const path =
+    mode === 'step'
+      ? stepPath
+      : mode === 'straight-axis'
+        ? straightPath
+        : mode === 'straight-offset'
+          ? `M ${sourceX},${sourceY} L ${label.x},${label.y} L ${targetX},${targetY}`
+          : `M ${sourceX},${sourceY} Q ${controlX},${controlY} ${targetX},${targetY}`
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (!dispatch) return

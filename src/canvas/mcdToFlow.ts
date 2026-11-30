@@ -28,14 +28,16 @@ export type PostItFlowNode = Node<
 >
 export type McdFlowNode = EntityFlowNode | AssociationFlowNode | InheritanceFlowNode | PostItFlowNode
 
+export type EdgeDisplayMode = 'step' | 'straight-axis' | 'curved' | 'straight-offset'
+
 export type LegFlowEdge = Edge<
   {
     cardinality?: Cardinality
     role?: string
     /** Position choisie de l'étiquette (layout), sinon défaut sur la ligne. */
     labelPosition?: { x: number; y: number }
-    /** Tracé en ligne droite (sinon chemin orthogonal au plus court). */
-    straight?: boolean
+    /** Mode d'affichage du tracé : rectangulaire, droit dans l'axe, arrondi ou droit décalé. */
+    edgeMode?: EdgeDisplayMode
   },
   'leg'
 >

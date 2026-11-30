@@ -26,7 +26,7 @@ import type {
 } from '@xyflow/react'
 import { anchorBox, pickAnchors, pickAnchorsTowards } from './anchors'
 import { mcdToFlow } from './mcdToFlow'
-import type { LegFlowEdge, McdFlowNode } from './mcdToFlow'
+import type { EdgeDisplayMode, LegFlowEdge, McdFlowNode } from './mcdToFlow'
 import { EntityNode } from './EntityNode'
 import { ARIA_LABELS } from './ariaLabels'
 import { AssociationNode } from './AssociationNode'
@@ -368,35 +368,37 @@ export function McdCanvas({
    * la sélection. Et quand aucun côté ne change, on rend le tableau reçu,
    * donc React Flow ne réconcilie pas les liens pour rien.
    */
-  const [straightEdgeIds, setStraightEdgeIds] = useState<Set<string>>(() => new Set())
+  const [edgeModes, setEdgeModes] = useState<Map<string, EdgeDisplayMode>>(() => new Map())
 
   const anchoredEdges = useMemo(() => {
     const boxes = new Map(nodes.map((node) => [node.id, anchorBox(node)]))
     const next = edges.map((edge) => {
-      const straight = straightEdgeIds.has(edge.id)
+      const hasCustom = Boolean(edge.data?.labelPosition)
+      const edgeMode = edgeModes.get(edge.id) ?? (hasCustom ? 'curved' : 'step')
       const source = boxes.get(edge.source)
       const target = boxes.get(edge.target)
       if (!source || !target) {
-        return Boolean(edge.data?.straight) === straight
+        return edge.data?.edgeMode === edgeMode
           ? edge
-          : { ...edge, data: { ...edge.data, straight } }
+          : { ...edge, data: { ...edge.data, edgeMode } }
       }
+      const useLabelAnchor = edgeMode === 'curved' || edgeMode === 'straight-offset'
       const anchors =
         edge.id.startsWith('inh-p-') || edge.id.startsWith('inh-c-')
           ? pickAnchors(source, target)
-          : pickAnchorsTowards(source, target, edge.data?.labelPosition)
+          : pickAnchorsTowards(source, target, useLabelAnchor ? edge.data?.labelPosition : undefined)
       const sameAnchors =
         edge.sourceHandle === anchors.sourceHandle && edge.targetHandle === anchors.targetHandle
-      const sameStraight = Boolean(edge.data?.straight) === straight
-      if (sameAnchors && sameStraight) return edge
+      const sameMode = edge.data?.edgeMode === edgeMode
+      if (sameAnchors && sameMode) return edge
       return {
         ...edge,
         ...anchors,
-        data: sameStraight ? edge.data : { ...edge.data, straight },
+        data: sameMode ? edge.data : { ...edge.data, edgeMode },
       }
     })
     return next.every((edge, index) => edge === edges[index]) ? edges : next
-  }, [edges, nodes, straightEdgeIds])
+  }, [edges, nodes, edgeModes])
 
   const onNodesChange = useCallback(
     (changes: NodeChange<McdFlowNode>[]) => {
@@ -686,10 +688,20 @@ export function McdCanvas({
         onSelectionChange={handleFlowSelectionChange}
         connectionMode={ConnectionMode.Loose}
         onEdgeClick={(_event, edge) => {
-          setStraightEdgeIds((prev) => {
-            const next = new Set(prev)
-            if (next.has(edge.id)) next.delete(edge.id)
-            else next.add(edge.id)
+          setEdgeModes((prev) => {
+            const next = new Map(prev)
+            const hasCustom = Boolean((edge.data as { labelPosition?: unknown } | undefined)?.labelPosition)
+            const current = prev.get(edge.id) ?? (hasCustom ? 'curved' : 'step')
+            const updated: EdgeDisplayMode = !hasCustom
+              ? (current === 'step' ? 'straight-axis' : 'step')
+              : current === 'curved'
+                ? 'straight-offset'
+                : current === 'straight-offset'
+                  ? 'straight-axis'
+                  : current === 'straight-axis'
+                    ? 'step'
+                    : 'curved'
+            next.set(edge.id, updated)
             return next
           })
         }}
