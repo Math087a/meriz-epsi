@@ -47,6 +47,9 @@ export function EntityForm({ mcd, entity, dispatch }: EntityFormProps) {
         onChangeType={(propertyId, type) =>
           dispatch({ type: 'UPDATE_PROPERTY', propertyId, patch: { type } })
         }
+        onChangeComment={(propertyId, comment) =>
+          dispatch({ type: 'UPDATE_PROPERTY', propertyId, patch: { comment: comment || undefined } })
+        }
         onToggleIdentifier={(propertyId, isIdentifier) =>
           dispatch({
             type: 'SET_ATTRIBUTE_IDENTIFIER',

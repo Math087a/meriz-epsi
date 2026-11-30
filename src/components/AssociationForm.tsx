@@ -53,6 +53,9 @@ export function AssociationForm({ mcd, association, dispatch }: AssociationFormP
         onChangeType={(propertyId, type) =>
           dispatch({ type: 'UPDATE_PROPERTY', propertyId, patch: { type } })
         }
+        onChangeComment={(propertyId, comment) =>
+          dispatch({ type: 'UPDATE_PROPERTY', propertyId, patch: { comment: comment || undefined } })
+        }
         onRemove={(propertyId) =>
           dispatch({ type: 'REMOVE_ATTRIBUTE', ownerId: association.id, propertyId })
         }

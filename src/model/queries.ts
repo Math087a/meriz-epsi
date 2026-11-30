@@ -16,6 +16,7 @@ export interface ResolvedAttribute {
   name: string
   type: AttributeType
   size?: number
+  comment?: string
   isIdentifier: boolean
 }
 
@@ -83,6 +84,7 @@ export function resolveAttributes(mcd: Mcd, refs: PropertyRef[]): ResolvedAttrib
         name: property.name,
         type: property.type,
         size: property.size,
+        comment: property.comment,
         isIdentifier: ref.isIdentifier,
       })
     }

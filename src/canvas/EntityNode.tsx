@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useSqlTypes } from '../components/sqlTypesContext'
 import { t } from "../i18n/runtime"
 import { useLanguage } from "../lib/useLanguage"
@@ -17,6 +18,9 @@ export function EntityNode({ data, selected, isConnectable }: NodeProps<EntityFl
   useLanguage()
   const { physicalType } = useSqlTypes()
   const { entity, attributes } = data
+  const [showComments, setShowComments] = useState(false)
+  const hasComments = attributes.some((attribute) => Boolean(attribute.comment?.trim()))
+
   return (
     <div
       /*
@@ -26,32 +30,53 @@ export function EntityNode({ data, selected, isConnectable }: NodeProps<EntityFl
        * boîte du nœud grandirait et les pattes sauteraient.
        */
       className={`min-w-44 rounded-node border bg-surface text-ink shadow-soft ${
+        hasComments && showComments ? 'max-w-md' : ''
+      } ${
         selected
           ? 'border-mark ring-3 ring-mark/45 ring-offset-2 ring-offset-canvas'
           : 'border-line-strong'
       }`}
     >
-      <div className="rounded-t-node border-b border-line bg-accent-soft px-3 py-2 text-center text-sm font-semibold tracking-tight text-ink">
-        {entity.name}
+      <div className="flex items-center justify-between gap-2 rounded-t-node border-b border-line bg-accent-soft px-3 py-2 text-sm font-semibold tracking-tight text-ink">
+        <span className="flex-1 text-center">{entity.name}</span>
+        {hasComments && (
+          <button
+            type="button"
+            onClick={() => setShowComments((v) => !v)}
+            onPointerDown={(e) => e.stopPropagation()}
+            aria-label={showComments ? t("Masquer les commentaires") : t("Afficher les commentaires")}
+            title={showComments ? t("Masquer les commentaires") : t("Afficher les commentaires")}
+            className="nodrag nopan inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-line-strong bg-surface font-mono text-xs text-ink hover:bg-surface-soft"
+          >
+            {showComments ? '>' : '<'}
+          </button>
+        )}
       </div>
       <ul className="px-3 py-2 text-xs leading-5">
         {attributes.map((attribute) => (
-          <li key={attribute.propertyId} className="flex items-baseline gap-2">
-            <span
-              className={
-                attribute.isIdentifier
-                  ? 'font-medium underline decoration-accent-ink underline-offset-2'
-                  : ''
-              }
-            >
-              {attribute.name}
-            </span>
-            <span className="max-w-40 truncate font-mono text-micro text-ink-soft" title={physicalType(attribute.propertyId, attribute.type, attribute.size)}>
-              {physicalType(attribute.propertyId, attribute.type, attribute.size)}
-            </span>
-            {attribute.isIdentifier && (
-              <span className="ml-auto self-center rounded-full bg-accent-soft px-1.5 font-mono text-nano font-medium text-accent-ink">
-                {t("clé")}</span>
+          <li key={attribute.propertyId} className="flex flex-col">
+            <div className="flex items-baseline gap-2">
+              <span
+                className={
+                  attribute.isIdentifier
+                    ? 'font-medium underline decoration-accent-ink underline-offset-2'
+                    : ''
+                }
+              >
+                {attribute.name}
+              </span>
+              <span className="max-w-40 truncate font-mono text-micro text-ink-soft" title={physicalType(attribute.propertyId, attribute.type, attribute.size)}>
+                {physicalType(attribute.propertyId, attribute.type, attribute.size)}
+              </span>
+              {attribute.isIdentifier && (
+                <span className="ml-auto self-center rounded-full bg-accent-soft px-1.5 font-mono text-nano font-medium text-accent-ink">
+                  {t("clé")}</span>
+              )}
+            </div>
+            {showComments && attribute.comment?.trim() && (
+              <p className="mt-0.5 whitespace-pre-wrap break-words pl-2 text-micro leading-snug text-ink-soft">
+                {attribute.comment}
+              </p>
             )}
           </li>
         ))}

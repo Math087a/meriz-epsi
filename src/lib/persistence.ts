@@ -122,7 +122,8 @@ function isProperty(value: unknown): value is Property {
     typeof value.name === 'string' &&
     isAttributeType(value.type) &&
     (value.size === undefined ||
-      (typeof value.size === 'number' && Number.isInteger(value.size) && value.size > 0))
+      (typeof value.size === 'number' && Number.isInteger(value.size) && value.size > 0)) &&
+    (value.comment === undefined || typeof value.comment === 'string')
   )
 }
 

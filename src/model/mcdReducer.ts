@@ -40,6 +40,7 @@ export interface PropertyPatch {
   name?: string
   type?: AttributeType
   size?: number | undefined
+  comment?: string | undefined
 }
 
 export type McdAction =

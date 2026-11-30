@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { t } from "../i18n/runtime"
 import { useSqlTypes } from '../components/sqlTypesContext'
 import { useLanguage } from "../lib/useLanguage"
 import { Handle } from '@xyflow/react'
@@ -15,6 +17,9 @@ export function AssociationNode({ data, selected, isConnectable }: NodeProps<Ass
   useLanguage()
   const { physicalType } = useSqlTypes()
   const { association, attributes } = data
+  const [showComments, setShowComments] = useState(false)
+  const hasComments = attributes.some((attribute) => Boolean(attribute.comment?.trim()))
+
   return (
     <div
       /*
@@ -23,21 +28,44 @@ export function AssociationNode({ data, selected, isConnectable }: NodeProps<Ass
        * sur le bord et la bague, pour que les deux signaux ne se
        * confondent pas.
        */
-      className={`rounded-full border px-6 py-3 text-center text-ink shadow-soft ${
+      className={`border px-6 py-3 text-center text-ink shadow-soft ${
+        hasComments && showComments ? 'max-w-md rounded-2xl' : 'rounded-full'
+      } ${
         selected
           ? 'border-mark ring-3 ring-mark/45 ring-offset-2 ring-offset-canvas'
           : 'border-line-strong'
       } bg-accent-soft`}
     >
-      <div className="text-sm font-semibold tracking-tight">{association.name}</div>
+      <div className="flex items-center justify-center gap-2 text-sm font-semibold tracking-tight">
+        <span>{association.name}</span>
+        {hasComments && (
+          <button
+            type="button"
+            onClick={() => setShowComments((v) => !v)}
+            onPointerDown={(e) => e.stopPropagation()}
+            aria-label={showComments ? t("Masquer les commentaires") : t("Afficher les commentaires")}
+            title={showComments ? t("Masquer les commentaires") : t("Afficher les commentaires")}
+            className="nodrag nopan inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-line-strong bg-surface font-mono text-xs text-ink hover:bg-surface-soft"
+          >
+            {showComments ? '>' : '<'}
+          </button>
+        )}
+      </div>
       {attributes.length > 0 && (
         <ul className="mt-1.5 text-xs leading-5">
           {attributes.map((attribute) => (
-            <li key={attribute.propertyId}>
-              {attribute.name}{' '}
-              <span className="max-w-40 truncate font-mono text-micro text-ink-soft" title={physicalType(attribute.propertyId, attribute.type, attribute.size)}>
-                {physicalType(attribute.propertyId, attribute.type, attribute.size)}
+            <li key={attribute.propertyId} className="flex flex-col items-center">
+              <div>
+                {attribute.name}{' '}
+                <span className="max-w-40 truncate font-mono text-micro text-ink-soft" title={physicalType(attribute.propertyId, attribute.type, attribute.size)}>
+                  {physicalType(attribute.propertyId, attribute.type, attribute.size)}
                 </span>
+              </div>
+              {showComments && attribute.comment?.trim() && (
+                <p className="mt-0.5 whitespace-pre-wrap break-words text-center text-micro leading-snug text-ink-soft">
+                  {attribute.comment}
+                </p>
+              )}
             </li>
           ))}
         </ul>

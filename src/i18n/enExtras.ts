@@ -1,5 +1,12 @@
 /** Phrases contextualisées et accords. */
 export const englishExtras: Readonly<Record<string, string>> = {
+  "Commentaire": "Comment",
+  "Commentaire...": "Comment...",
+  "Commentaire de {0}": "Comment for {0}",
+  "Commentaire de l'attribut {0}": "Comment for attribute {0}",
+  "Commentaire / règle (optionnel)": "Comment / rule (optional)",
+  "Afficher les commentaires": "Show comments",
+  "Masquer les commentaires": "Hide comments",
   "Renommer l’entité {0}": "Rename entity {0}",
   "Renommer l’association {0}": "Rename association {0}",
   "Association supprimée. Ctrl+Z permet d’annuler.": "Association deleted. Ctrl+Z to undo.",

@@ -51,6 +51,8 @@ export interface Property {
    * elle dimensionnera le VARCHAR au MPD. Absente = défaut (255).
    */
   size?: number
+  /** Commentaire ou règle de gestion associé à cette propriété. */
+  comment?: string
 }
 
 /**

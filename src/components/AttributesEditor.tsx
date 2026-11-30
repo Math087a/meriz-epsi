@@ -21,6 +21,7 @@ interface AttributesEditorProps {
   onPlace: (propertyId: string) => void
   onRename: (propertyId: string, name: string) => void
   onChangeType: (propertyId: string, type: AttributeType) => void
+  onChangeComment?: (propertyId: string, comment: string) => void
   onToggleIdentifier?: (propertyId: string, isIdentifier: boolean) => void
   /** Retire le placement ; la propriété reste au dictionnaire. */
   onRemove: (propertyId: string) => void
@@ -40,6 +41,7 @@ export function AttributesEditor({
   onAdd,
   onPlace,
   onRename,
+  onChangeComment,
   onToggleIdentifier,
   onRemove,
 }: AttributesEditorProps) {
@@ -128,6 +130,16 @@ export function AttributesEditor({
                 ✕
               </button>
             </div>
+            {onChangeComment && (
+              <input
+                type="text"
+                aria-label={t("Commentaire de l'attribut {0}", [index + 1])}
+                placeholder={t("Commentaire / règle (optionnel)")}
+                value={attribute.comment ?? ''}
+                onChange={(event) => onChangeComment(attribute.propertyId, event.target.value)}
+                className="mt-1.5 w-full min-w-0 rounded-lg border border-line bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint"
+              />
+            )}
           </li>
         ))}
       </ul>

@@ -125,15 +125,15 @@ export function DictionaryView({ mcd, dispatch, readOnly = false }: { mcd: Mcd; 
       {visibleGroups.length === 0 ? <p className="p-3 text-sm text-ink-soft">{query ? t('Aucun résultat.') : tab === 'associations' ? t('Aucune propriété portée par une association.') : t('Aucune table. Ajoutez une entité dans le MCD.')}</p> :
       <table className="block w-full table-fixed border-separate border-spacing-0 overflow-hidden rounded-lg border border-line bg-surface text-sm lg:table">
         <caption className="sr-only">{t('Propriétés regroupées par porteur, types SQL, paramètres, clés et placement.')}</caption>
-        <colgroup className="hidden lg:table-column-group"><col className="w-[24%]" /><col className="w-[20%]" /><col className="w-[23%]" /><col className="w-[12%]" /><col className="w-[17%]" /><col className="w-[4%]" /></colgroup>
-        <thead className="hidden lg:table-header-group"><tr>{['Propriété', 'Type SQL', 'Paramètres', 'Clé', 'Placement', 'Actions'].map(label => <th key={label} scope="col" className={'border-b border-line bg-shell px-3 py-2 text-left text-xs font-medium text-ink-soft ' + (label === 'Actions' ? 'px-1' : '')}><span className={label === 'Actions' ? 'sr-only' : ''}>{t(label)}</span></th>)}</tr></thead>
+        <colgroup className="hidden lg:table-column-group"><col className="w-[20%]" /><col className="w-[16%]" /><col className="w-[18%]" /><col className="w-[9%]" /><col className="w-[18%]" /><col className="w-[15%]" /><col className="w-[4%]" /></colgroup>
+        <thead className="hidden lg:table-header-group"><tr>{['Propriété', 'Type SQL', 'Paramètres', 'Clé', 'Commentaire', 'Placement', 'Actions'].map(label => <th key={label} scope="col" className={'border-b border-line bg-shell px-3 py-2 text-left text-xs font-medium text-ink-soft ' + (label === 'Actions' ? 'px-1' : '')}><span className={label === 'Actions' ? 'sr-only' : ''}>{t(label)}</span></th>)}</tr></thead>
         {visibleGroups.map(group => {
           const closed = !query && collapsed.has(group.id)
           return <Fragment key={group.id}>
             <tbody className="block lg:table-row-group" data-dictionary-group={group.id || 'unplaced'}
               onDragOver={e => acceptDrag(e, group.id)} onDrop={e => drop(e, group.id)}
               onDragLeave={e => { if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setDropTarget(null) }}>
-              <tr className="block lg:table-row" data-group-header><th colSpan={6} scope="rowgroup" className={'block border-b border-line bg-shell px-3 py-1.5 text-left lg:table-cell ' + (dropTarget === group.id ? 'ring-2 ring-inset ring-accent-ink' : '')}>
+              <tr className="block lg:table-row" data-group-header><th colSpan={7} scope="rowgroup" className={'block border-b border-line bg-shell px-3 py-1.5 text-left lg:table-cell ' + (dropTarget === group.id ? 'ring-2 ring-inset ring-accent-ink' : '')}>
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <button type="button" aria-expanded={!closed} aria-label={t('Afficher les propriétés de {0}', [group.name])}
                     onClick={() => setCollapsed(value => { const next = new Set(value); if (closed) next.delete(group.id); else next.add(group.id); return next })}
@@ -159,7 +159,7 @@ export function DictionaryView({ mcd, dispatch, readOnly = false }: { mcd: Mcd; 
                       aria-label={t('Supprimer l’association {0}', [group.name])} title={t('Supprimer l’association {0}', [group.name])}><Icon name="trash" size={16} /></button>}</>}
                 </div>
               </th></tr>
-              {!closed && !group.properties.length && <tr className="block lg:table-row"><td colSpan={6} className="block border-b border-line px-4 py-3 text-xs text-ink-soft lg:table-cell">{t('Aucune propriété dans ce groupe.')}</td></tr>}
+              {!closed && !group.properties.length && <tr className="block lg:table-row"><td colSpan={7} className="block border-b border-line px-4 py-3 text-xs text-ink-soft lg:table-cell">{t('Aucune propriété dans ce groupe.')}</td></tr>}
               {!closed && group.properties.map(property => {
                 const placement = findPlacement(mcd, property.id), identifier = placement?.owner.attributes.some(a => a.propertyId === property.id && a.isIdentifier) ?? false
                 const spec = parseSqlType(physicalType(property.id, property.type, property.size))
@@ -178,6 +178,7 @@ export function DictionaryView({ mcd, dispatch, readOnly = false }: { mcd: Mcd; 
                       {!beginner && identifier && spec && isIntegerType(spec.name) && <label className="inline-flex min-h-8 items-center gap-1 text-xs" title={t('Auto-incrément')}><input type="checkbox" disabled={readOnly || placement.owner.attributes.filter(a => a.isIdentifier).length !== 1} checked={(placement.owner.attributes.filter(a => a.isIdentifier).length === 1) && (settings.identity?.[property.id] ?? settings.overrides[property.id] === undefined)} aria-label={t('Auto-incrément de {0}', [property.name])} onChange={e => dispatch({ type: 'SET_IDENTITY', propertyId: property.id, value: e.target.checked })} />{t('Auto')}</label>}
                     </> : <span className="hidden text-xs text-ink-soft lg:inline">—</span>}
                   </div></td>
+                  <td className={cell + ' col-span-2'}><span className="mb-1 block text-xs text-ink-soft lg:hidden">{t('Commentaire')}</span><input type="text" disabled={readOnly} value={property.comment ?? ''} placeholder={t('Commentaire...')} aria-label={t('Commentaire de {0}', [property.name])} onChange={e => dispatch({ type: 'UPDATE_PROPERTY', propertyId: property.id, patch: { comment: e.target.value || undefined } })} className={control + ' w-full text-xs'} /></td>
                   <td className={cell}><Select data-property-placement aria-label={t('Déplacer {0} vers', [property.name])} disabled={readOnly} className={control + ' w-full border-line-strong bg-surface'} value={group.id} onValueChange={value => requestMove(property.id, value || null)}>
                     <optgroup label={t('Tables')}>{groups.filter(g => g.kind === 'tables').map(target => <option key={target.id} value={target.id}>{target.name}</option>)}</optgroup>
                     <optgroup label={t('Associations')}>{groups.filter(g => g.kind === 'associations').map(target => <option key={target.id} value={target.id}>{target.name}</option>)}</optgroup>
