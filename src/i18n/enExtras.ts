@@ -1,5 +1,7 @@
 /** Phrases contextualisées et accords. */
 export const englishExtras: Readonly<Record<string, string>> = {
+  "Ajouter une vue MLD": "Add MLD view",
+  "Vue MLD": "MLD View",
   "Aucune patte ni attribut": "No legs or attributes",
   "Commentaire": "Comment",
   "Commentaire...": "Comment...",

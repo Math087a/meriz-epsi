@@ -5,6 +5,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { McdDispatchContext } from './dispatchContext'
 import type { PostItFlowNode } from './mcdToFlow'
 import { mcdToMld } from '../model/mld'
+import { validate, validationErrors } from '../model/validate'
 import { EXAM_MODE } from '../lib/examMode'
 
 const POSTIT_MIN_WIDTH = 224
@@ -65,6 +66,29 @@ export function PostItNode({ id, data, selected, positionAbsoluteX }: NodeProps<
     handle.addEventListener('pointerup', onUp, { once: true })
   }
 
+  const handleRightResizeDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.stopPropagation()
+    event.preventDefault()
+    const handle = event.currentTarget
+    handle.setPointerCapture(event.pointerId)
+    const startClientX = event.clientX
+    const startWidth = width
+    const zoom = getZoom() || 1
+
+    const onMove = (moveEvent: globalThis.PointerEvent) => {
+      const dx = (moveEvent.clientX - startClientX) / zoom
+      const nextWidth = Math.round(Math.min(POSTIT_MAX_WIDTH, Math.max(POSTIT_MIN_WIDTH, startWidth + dx)))
+      setWidth(nextWidth)
+    }
+
+    const onUp = () => {
+      handle.removeEventListener('pointermove', onMove)
+    }
+
+    handle.addEventListener('pointermove', onMove)
+    handle.addEventListener('pointerup', onUp, { once: true })
+  }
+
   useEffect(() => {
     setContent(postit.content)
   }, [postit.content])
@@ -82,24 +106,18 @@ export function PostItNode({ id, data, selected, positionAbsoluteX }: NodeProps<
     dispatch?.({ type: 'UPDATE_POSTIT', id: postit.id, patch: { title } })
   }
 
-  const toggleMode = () => {
-    if (EXAM_MODE) return
-    const nextMode = postit.mode === 'mld' ? 'text' : 'mld'
-    dispatch?.({
-      type: 'UPDATE_POSTIT',
-      id: postit.id,
-      patch: {
-        mode: nextMode,
-        title: nextMode === 'mld' ? 'MLD Dynamique' : (title === 'MLD Dynamique' ? 'Mémo' : title),
-      },
-    })
-  }
-
   const handleDelete = () => {
     dispatch?.({ type: 'DELETE_POSTIT', id: postit.id })
   }
 
-  const mldTables = isMldMode ? mcdToMld(mcd) : []
+  const mldTables = (() => {
+    if (!isMldMode || validationErrors(validate(mcd)).length > 0) return []
+    try {
+      return mcdToMld(mcd)
+    } catch {
+      return []
+    }
+  })()
 
   return (
     <div
@@ -119,10 +137,20 @@ export function PostItNode({ id, data, selected, positionAbsoluteX }: NodeProps<
       <div
         role="separator"
         aria-orientation="vertical"
-        aria-label="Redimensionner la largeur du post-it"
+        aria-label="Redimensionner la largeur du post-it à gauche"
         title="Glisser le bord gauche pour redimensionner la largeur"
         onPointerDown={handleLeftResizeDown}
         className="nodrag nopan group absolute bottom-2 -left-1.5 top-2 flex w-3 cursor-ew-resize items-center justify-center"
+      >
+        <span className={`h-8 w-1 rounded-full transition-colors ${selected ? 'bg-mark' : 'bg-black/20 group-hover:bg-mark dark:bg-white/25'}`} />
+      </div>
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Redimensionner la largeur du post-it à droite"
+        title="Glisser le bord droit pour redimensionner la largeur"
+        onPointerDown={handleRightResizeDown}
+        className="nodrag nopan group absolute bottom-2 -right-1.5 top-2 flex w-3 cursor-ew-resize items-center justify-center"
       >
         <span className={`h-8 w-1 rounded-full transition-colors ${selected ? 'bg-mark' : 'bg-black/20 group-hover:bg-mark dark:bg-white/25'}`} />
       </div>
@@ -158,17 +186,6 @@ export function PostItNode({ id, data, selected, positionAbsoluteX }: NodeProps<
         </div>
 
         <div className="flex items-center gap-1">
-          {!EXAM_MODE && (
-            <button
-              type="button"
-              onClick={toggleMode}
-              className="rounded px-1.5 py-0.5 text-nano font-medium opacity-75 transition-opacity hover:bg-black/10 hover:opacity-100 dark:hover:bg-white/10"
-              title={isMldMode ? 'Passer en mode mémo libre' : 'Passer en mode MLD dynamique'}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              {isMldMode ? 'Vue MLD' : 'Texte'}
-            </button>
-          )}
           <button
             type="button"
             onClick={handleDelete}
@@ -202,7 +219,14 @@ export function PostItNode({ id, data, selected, positionAbsoluteX }: NodeProps<
           ) : (
             <div className="space-y-1.5">
               {mldTables.map((table) => (
-                <div key={table.id} className="rounded bg-black/5 p-1 dark:bg-white/5">
+                <div
+                  key={table.id}
+                  className={`rounded p-1.5 ${
+                    table.fromAssociation
+                      ? 'border border-accent-ink/30 bg-accent-soft text-ink'
+                      : 'bg-black/5 dark:bg-white/5'
+                  }`}
+                >
                   <span className="font-bold">{table.name}</span> (
                   {table.columns.map((col, idx) => (
                     <span key={col.id || idx}>

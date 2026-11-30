@@ -138,6 +138,11 @@ export function McdToolbar({ state: _state, dispatch, problems, onGenerate, onVe
             <Button size="sm" aria-label={t("Ajouter un post-it")} title={t("Ajouter un post-it")} onClick={() => dispatch({ type: 'ADD_POSTIT', position: nextPosition() })}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z" /><path d="M15 3v5h5" /></svg><span className="hidden sm:inline">{t("Post-it")}</span>
             </Button>
+            {!EXAM_MODE && (
+              <Button size="sm" aria-label={t("Ajouter une vue MLD")} title={t("Ajouter une vue MLD")} onClick={() => dispatch({ type: 'ADD_POSTIT', position: nextPosition(), mode: 'mld' })}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg><span className="hidden sm:inline">{t("Vue MLD")}</span>
+              </Button>
+            )}
           </div>
 
           <div aria-hidden="true" className="hidden h-6 w-px bg-line sm:block" />
