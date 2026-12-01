@@ -415,16 +415,8 @@ export function McdCanvas({
         const bx = bb ? bb.x + bb.width / 2 : 0
         return ax !== bx ? ax - bx : a.id.localeCompare(b.id)
       })
-      const n = sorted.length
-      const slots =
-        n === 1
-          ? ['bottom']
-          : n === 2
-            ? ['bottom-left', 'bottom-right']
-            : ['bottom-left', 'bottom', 'bottom-right']
       sorted.forEach((edge, i) => {
-        const slot = n <= 3 ? slots[i] : slots[Math.round((i * 2) / (n - 1))]
-        inhChildHandles.set(edge.id, slot)
+        inhChildHandles.set(edge.id, `bottom-${i}`)
       })
     }
 

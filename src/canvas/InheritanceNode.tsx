@@ -93,30 +93,31 @@ export function InheritanceNode({ data, selected, isConnectable }: NodeProps<Inh
         </button>
       )}
 
-      {/* Les 3 points du bas vers les entités filles */}
+      {/* Points du bas dynamiques selon le nombre d'entités filles reliées */}
+      {(() => {
+        const count = Math.max(1, inheritance.childIds?.length ?? 0)
+        return Array.from({ length: count }, (_, i) => {
+          const leftPct = count === 1 ? 50 : 15 + (i * 70) / (count - 1)
+          return (
+            <Handle
+              key={`bottom-${i}`}
+              type="source"
+              id={`bottom-${i}`}
+              position={Position.Bottom}
+              style={{ left: `${leftPct}%` }}
+              className={count === 1 ? 'meriz-handle !bg-accent-ink' : 'meriz-handle'}
+              isConnectable={isConnectable}
+            />
+          )
+        })
+      })()}
       <Handle
-        type="source"
-        id="bottom-left"
+        id="bloc"
+        type="target"
         position={Position.Bottom}
-        style={{ left: '25%' }}
-        className="meriz-handle"
+        className="meriz-drop"
         isConnectable={isConnectable}
-      />
-      <Handle
-        type="source"
-        id="bottom"
-        position={Position.Bottom}
-        style={{ left: '50%' }}
-        className="meriz-handle !bg-accent-ink"
-        isConnectable={isConnectable}
-      />
-      <Handle
-        type="source"
-        id="bottom-right"
-        position={Position.Bottom}
-        style={{ left: '75%' }}
-        className="meriz-handle"
-        isConnectable={isConnectable}
+        isConnectableStart={false}
       />
 
       {/* Menu déroulant de contrainte */}

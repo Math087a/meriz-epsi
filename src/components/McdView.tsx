@@ -115,7 +115,7 @@ export function McdView({
   useLanguage()
   const panelId = useId()
   const panelButtonId = useId()
-  const [panelOpen, setPanelOpen] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(true)
   const [panelWidth, setPanelWidth] = useState(loadPanelWidth)
   useEffect(() => {
     try { localStorage.setItem(PANEL_WIDTH_KEY, String(panelWidth)) } catch { /* Stockage indisponible. */ }
@@ -346,7 +346,7 @@ export function McdView({
         <div
           id={panelId}
           style={{ width: panelWidth, maxWidth: '75vw' }}
-          className={'editor-inspector ' + (panelOpen ? '' : 'hidden')}
+          className={panelOpen ? 'editor-inspector' : 'hidden'}
         >
           <div className="flex items-center justify-between border-b border-line px-3 py-1.5">
             <span className="text-xs font-semibold text-ink-soft">{t("Inspecteur")}</span>
