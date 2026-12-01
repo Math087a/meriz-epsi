@@ -121,6 +121,7 @@ export function InheritanceNode({ data, selected, isConnectable }: NodeProps<Inh
         <div
           className="absolute top-16 z-50 min-w-36 rounded-lg border border-line-strong bg-surface p-1 shadow-lg text-xs"
           onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
         >
           <div className="px-2 py-1 text-nano font-semibold text-ink-soft uppercase tracking-wider border-b border-line">
             Contrainte Merise

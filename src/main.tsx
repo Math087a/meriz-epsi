@@ -1,7 +1,7 @@
 import { ToastProvider } from './components/ui/ToastProvider'
 import { DesktopUpdates } from './components/DesktopUpdates'
 import { Component, StrictMode } from 'react'
-import type { ReactNode } from 'react'
+import type { ErrorInfo, ReactNode } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { StartupUpdate } from './components/StartupUpdate'
 import { updateBeforeStartup } from './lib/desktopUpdate'
@@ -19,11 +19,22 @@ import { SessionProvider } from './components/SessionProvider.tsx'
 
 const root = createRoot(document.getElementById('root')!)
 
-class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
-  state = { hasError: false }
+class RootErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean; errorText: string }
+> {
+  state = { hasError: false, errorText: '' }
 
-  static getDerivedStateFromError(): { hasError: boolean } {
-    return { hasError: true }
+  static getDerivedStateFromError(error: Error): { hasError: boolean; errorText: string } {
+    return { hasError: true, errorText: error.message }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    if (import.meta.env.DEV) {
+      this.setState({
+        errorText: `${error.stack ?? error.message}\n\nComponent stack:${info.componentStack ?? ''}`,
+      })
+    }
   }
 
   render() {
@@ -34,6 +45,11 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: b
           <p className="max-w-md text-sm text-ink-soft">
             Une mise à jour vient probablement d’être publiée. Recharge la page pour récupérer la dernière version (tes documents enregistrés sur l’appareil sont conservés).
           </p>
+          {import.meta.env.DEV && this.state.errorText && (
+            <pre className="max-w-2xl max-h-64 overflow-auto rounded border border-line-strong bg-surface p-3 text-left text-xs text-danger whitespace-pre-wrap">
+              {this.state.errorText}
+            </pre>
+          )}
           <button
             type="button"
             onClick={() => window.location.reload()}

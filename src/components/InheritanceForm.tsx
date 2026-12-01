@@ -29,14 +29,16 @@ export function InheritanceForm({ mcd, inheritance, dispatch }: InheritanceFormP
   const constraintSelectId = useId()
   const [selectedChildToAdd, setSelectedChildToAdd] = useState('')
 
+  const childIds = inheritance.childIds ?? []
+  const constraint = inheritance.constraint ?? 'none'
   const parentEntity = mcd.entities.find((e) => e.id === inheritance.parentId)
   // Entités candidates à relier comme sous-types (pas la mère, et pas déjà reliées)
   const candidateChildren = mcd.entities.filter(
-    (e) => e.id !== inheritance.parentId && !inheritance.childIds.includes(e.id),
+    (e) => e.id !== inheritance.parentId && !childIds.includes(e.id),
   )
 
   const handleParentChange = (newParentId: string) => {
-    const updatedChildren = inheritance.childIds.filter((id) => id !== newParentId)
+    const updatedChildren = childIds.filter((id) => id !== newParentId)
     dispatch({
       type: 'UPDATE_INHERITANCE',
       id: inheritance.id,
@@ -46,7 +48,7 @@ export function InheritanceForm({ mcd, inheritance, dispatch }: InheritanceFormP
 
   const handleAddChild = () => {
     if (!selectedChildToAdd) return
-    const nextChildren = [...inheritance.childIds, selectedChildToAdd]
+    const nextChildren = [...childIds, selectedChildToAdd]
     dispatch({
       type: 'UPDATE_INHERITANCE',
       id: inheritance.id,
@@ -56,7 +58,7 @@ export function InheritanceForm({ mcd, inheritance, dispatch }: InheritanceFormP
   }
 
   const handleRemoveChild = (childId: string) => {
-    const nextChildren = inheritance.childIds.filter((id) => id !== childId)
+    const nextChildren = childIds.filter((id) => id !== childId)
     dispatch({
       type: 'UPDATE_INHERITANCE',
       id: inheritance.id,
@@ -160,13 +162,13 @@ export function InheritanceForm({ mcd, inheritance, dispatch }: InheritanceFormP
       {/* Liste des sous-types reliés */}
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-medium text-ink-soft">
-          {t("Sous-types reliés")} ({inheritance.childIds.length})
+          {t("Sous-types reliés")} ({childIds.length})
         </span>
-        {inheritance.childIds.length === 0 ? (
+        {childIds.length === 0 ? (
           <p className="text-xs italic text-ink-soft">{t("Aucun sous-type relié.")}</p>
         ) : (
           <ul className="flex flex-col gap-1">
-            {inheritance.childIds.map((cid) => {
+            {childIds.map((cid) => {
               const child = mcd.entities.find((e) => e.id === cid)
               return (
                 <li
@@ -197,7 +199,7 @@ export function InheritanceForm({ mcd, inheritance, dispatch }: InheritanceFormP
         <legend className="text-xs font-medium text-ink-soft">{t("Contrainte Merise")}</legend>
         <Select
           id={constraintSelectId}
-          value={inheritance.constraint}
+          value={constraint}
           onValueChange={(value) => handleConstraintChange(value as InheritanceConstraint)}
           className="min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-1.5 py-1 text-xs text-ink"
         >
@@ -208,7 +210,7 @@ export function InheritanceForm({ mcd, inheritance, dispatch }: InheritanceFormP
           ))}
         </Select>
         <p className="text-nano text-ink-soft">
-          {CONSTRAINTS.find((c) => c.value === inheritance.constraint)?.desc}
+          {CONSTRAINTS.find((c) => c.value === constraint)?.desc}
         </p>
       </fieldset>
 
