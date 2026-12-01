@@ -1,21 +1,20 @@
 import { t } from "../i18n/runtime"
 import type { Leg, Mcd } from './mcd'
-import { findProperty, resolveAttributes } from './queries'
+import type { McdAction } from './mcdReducer'
+import { findPlacement, findProperty, resolveAttributes } from './queries'
 
-/**
- * Un problème du modèle, selon les règles d'invariants.md.
- * Deux niveaux : les erreurs bloquent la génération MLD/MPD/SQL,
- * les avertissements informent sans bloquer.
- * `elementId` pointe l'élément sélectionnable concerné : une entité,
- * une association ou une patte. Pour un problème de propriété ou de
- * référence, c'est l'id du porteur quand il existe (l'unité visible
- * au canvas) ; une propriété non placée n'a pas d'élément cible.
- */
+export interface ValidationFix {
+  label: string
+  actions: McdAction[]
+}
+
 export interface ValidationProblem {
   severity: 'error' | 'warning'
   message: string
   hint?: string
   elementId?: string
+  elementIds?: string[]
+  fix?: ValidationFix
 }
 
 export function validationErrors(problems: ValidationProblem[]): ValidationProblem[] {
@@ -53,10 +52,18 @@ const SQL_RESERVED_WORDS = new Set(
  */
 export function validate(mcd: Mcd): ValidationProblem[] {
   const problems: ValidationProblem[] = []
-  const error = (message: string, elementId?: string, hint?: string) =>
-    problems.push({ severity: 'error', message, elementId, hint })
-  const warning = (message: string, elementId?: string, hint?: string) =>
-    problems.push({ severity: 'warning', message, elementId, hint })
+  const error = (
+    message: string,
+    elementId?: string,
+    hint?: string,
+    extra?: { elementIds?: string[]; fix?: ValidationFix },
+  ) => problems.push({ severity: 'error', message, elementId, hint, ...extra })
+  const warning = (
+    message: string,
+    elementId?: string,
+    hint?: string,
+    extra?: { elementIds?: string[]; fix?: ValidationFix },
+  ) => problems.push({ severity: 'warning', message, elementId, hint, ...extra })
 
   /* ----------------------------- Erreurs ----------------------------- */
 
@@ -81,26 +88,50 @@ export function validate(mcd: Mcd): ValidationProblem[] {
   }
 
   // Dictionnaire : noms de propriétés non vides et uniques.
-  const seenPropertyNames = new Set<string>()
+  const seenPropertyNames = new Map<string, string>()
+  let unnamedPropCount = 0
   for (const property of mcd.properties) {
     const name = property.name.trim()
+    const placement = findPlacement(mcd, property.id)
+    const ownerId = placement?.owner.id
     if (name === '') {
+      unnamedPropCount += 1
       error(
         t("Une propriété du dictionnaire n'a pas de nom."),
-        undefined,
+        ownerId,
         t("Corriger : donnez un nom à cette propriété dans le dictionnaire."),
+        {
+          ...(ownerId ? { elementIds: [ownerId] } : {}),
+          fix: {
+            label: t("Nommer automatiquement"),
+            actions: [{ type: 'UPDATE_PROPERTY', propertyId: property.id, patch: { name: `propriete_${unnamedPropCount}` } }],
+          },
+        },
       )
       continue
     }
     const key = name.toLowerCase()
-    if (seenPropertyNames.has(key)) {
+    const firstPropId = seenPropertyNames.get(key)
+    if (firstPropId !== undefined) {
+      const firstOwnerId = findPlacement(mcd, firstPropId)?.owner.id
+      const ids = [firstOwnerId, ownerId].filter((x): x is string => Boolean(x))
+      const ownerSlug = placement?.owner.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+      const suggestedName = ownerSlug ? `${name}_${ownerSlug}` : `${name}_2`
       error(
         t("Deux propriétés du dictionnaire portent le même nom « {0} ».", [name]),
-        undefined,
+        ids[0],
         t("Corriger : en Merise, chaque propriété du dictionnaire doit avoir un nom unique (ex. nom_client, nom_produit), ou réutilisez la même propriété si c’est la même donnée."),
+        {
+          ...(ids.length > 0 ? { elementIds: [...new Set(ids)] } : {}),
+          fix: {
+            label: t("Renommer en « {0} »", [suggestedName]),
+            actions: [{ type: 'UPDATE_PROPERTY', propertyId: property.id, patch: { name: suggestedName } }],
+          },
+        },
       )
+    } else {
+      seenPropertyNames.set(key, property.id)
     }
-    seenPropertyNames.add(key)
   }
 
   // Règle d'unicité Merise : une propriété placée dans au plus un
@@ -148,25 +179,43 @@ export function validate(mcd: Mcd): ValidationProblem[] {
   }
 
   // Entités.
-  const seenEntityNames = new Set<string>()
+  const seenEntityNames = new Map<string, string>()
+  let unnamedEntityCount = 0
   for (const entity of mcd.entities) {
     const name = entity.name.trim()
     if (name === '') {
+      unnamedEntityCount += 1
       error(
         t("Une entité n'a pas de nom."),
         entity.id,
         t("Corriger : saisissez un nom pour cette entité dans l’inspecteur."),
+        {
+          elementIds: [entity.id],
+          fix: {
+            label: t("Nommer automatiquement"),
+            actions: [{ type: 'RENAME_ENTITY', id: entity.id, name: `Entite_${unnamedEntityCount}` }],
+          },
+        },
       )
     } else {
       const key = name.toLowerCase()
-      if (seenEntityNames.has(key)) {
+      const firstId = seenEntityNames.get(key)
+      if (firstId !== undefined) {
         error(
           t("Deux entités portent le même nom « {0} ».", [name]),
           entity.id,
           t("Corriger : renommez l’une des deux entités pour qu’elles aient des noms distincts."),
+          {
+            elementIds: [firstId, entity.id],
+            fix: {
+              label: t("Renommer en « {0} »", [`${name}_2`]),
+              actions: [{ type: 'RENAME_ENTITY', id: entity.id, name: `${name}_2` }],
+            },
+          },
         )
+      } else {
+        seenEntityNames.set(key, entity.id)
       }
-      seenEntityNames.add(key)
     }
 
     if (entity.attributes.length === 0) {
@@ -174,12 +223,32 @@ export function validate(mcd: Mcd): ValidationProblem[] {
         t("L'entité {0} n'a aucun attribut.", [displayName(entity.name)]),
         entity.id,
         t("Corriger : ajoutez au moins une propriété (avec un identifiant) à cette entité."),
+        {
+          elementIds: [entity.id],
+          fix: {
+            label: t("Ajouter un attribut"),
+            actions: [{ type: 'ADD_ATTRIBUTE', ownerId: entity.id }],
+          },
+        },
       )
     } else if (!entity.attributes.some((ref) => ref.isIdentifier)) {
+      const resolved = resolveAttributes(mcd, entity.attributes)
+      const candidate = resolved.find((a) => /^id/i.test(a.name)) ?? resolved[0]
       error(
         t("L'entité {0} n'a pas d'identifiant.", [displayName(entity.name)]),
         entity.id,
         t("Corriger : cochez « Identifiant » sur la propriété qui sert de clé primaire (ex. id_...)."),
+        {
+          elementIds: [entity.id],
+          ...(candidate
+            ? {
+                fix: {
+                  label: t("Définir « {0} » comme clé", [candidate.name]),
+                  actions: [{ type: 'SET_ATTRIBUTE_IDENTIFIER', entityId: entity.id, propertyId: candidate.propertyId, isIdentifier: true }],
+                },
+              }
+            : {}),
+        },
       )
     }
   }
@@ -261,6 +330,13 @@ export function validate(mcd: Mcd): ValidationProblem[] {
           t("Les pattes de l'association {0} vers l'entité {1} doivent chacune porter un rôle, et des rôles distincts.", [label, displayName(entityName)]),
           association.id,
           t("Corriger : cliquez sur chaque patte et renseignez un rôle différent (ex. parrain / filleul)."),
+          {
+            elementIds: [association.id, entityId, ...legs.map((l) => l.id)],
+            fix: {
+              label: t("Ajouter des rôles (role_1, role_2)"),
+              actions: legs.map((l, idx) => ({ type: 'SET_LEG_ROLE', legId: l.id, role: `role_${idx + 1}` })),
+            },
+          },
         )
       }
     }

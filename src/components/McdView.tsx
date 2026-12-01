@@ -42,7 +42,8 @@ interface McdViewProps {
   selection: CanvasSelection
   onSelectionChange: Dispatch<SetStateAction<CanvasSelection>>
   problems: ValidationProblem[]
-  onSelectElement: (elementId: string) => void
+  onSelectElement: (elementId: string, elementIds?: string[]) => void
+  highlight?: { ids: string[]; nonce: number }
   onGenerate: () => void
   /**
    * La vue reste montée quand elle est inactive (le zoom et la
@@ -86,6 +87,7 @@ export function McdView({
   onSelectionChange,
   problems,
   onSelectElement,
+  highlight,
   onGenerate,
   isActive,
   others,
@@ -302,6 +304,7 @@ export function McdView({
           }}
           savedInk={thread.drawings}
           hideInk={!showInk}
+          highlight={highlight}
           ink={onInkStroke ? { active: pencil, onStroke: annotation.onStroke, preview: annotation.preview } : undefined}
         />
         {panelOpen && (
@@ -332,7 +335,7 @@ export function McdView({
           <Inspector mcd={state.mcd} selection={selection} dispatch={dispatch} readOnly={readOnly} />
           {!EXAM_MODE && (
             <div ref={problemsRef}>
-              <ProblemsPanel problems={problems} mcd={state.mcd} onSelectElement={onSelectElement} />
+              <ProblemsPanel problems={problems} mcd={state.mcd} onSelectElement={onSelectElement} dispatch={readOnly ? undefined : dispatch} />
             </div>
           )}
           {comments && (

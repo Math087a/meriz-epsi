@@ -95,6 +95,7 @@ interface McdCanvasProps {
   savedInk?: Comment[]
   hideInk?: boolean
   ink?: { preview?: CollabInk | null; active: boolean; onStroke: (points: InkPoint[] | null) => void }
+  highlight?: { ids: string[]; nonce: number }
   /**
    * Consultation seule : on parcourt, on zoome, on sélectionne pour lire,
    * mais rien ne se déplace, ne se relie ni ne se supprime.
@@ -129,6 +130,7 @@ export function McdCanvas({
   ink,
   savedInk,
   hideInk,
+  highlight,
   readOnly = false,
 }: McdCanvasProps) {
   const locale = useLanguage()
@@ -143,7 +145,22 @@ export function McdCanvas({
   }, [annotationTool, store])
   const ariaLabels = useMemo(() => { void locale; return { ...ARIA_LABELS } }, [locale])
   const theme = useTheme()
-  const { screenToFlowPosition } = useReactFlow()
+  const { screenToFlowPosition, fitView } = useReactFlow()
+  const [activeHighlightIds, setActiveHighlightIds] = useState<Set<string>>(() => new Set())
+  useEffect(() => {
+    if (!highlight || highlight.ids.length === 0) return
+    setActiveHighlightIds(new Set(highlight.ids))
+    void fitView({
+      nodes: highlight.ids.map((id) => ({ id })),
+      duration: 300,
+      padding: 0.35,
+      maxZoom: 1.1,
+    })
+    const timer = window.setTimeout(() => {
+      setActiveHighlightIds(new Set())
+    }, 2000)
+    return () => window.clearTimeout(timer)
+  }, [highlight, fitView])
   // Réutilise le rectangle réel de React Flow, y compris son zoom et son auto-pan.
   useEffect(() => {
     const clear = () => selectionBoxReporter.current?.(null)
@@ -674,12 +691,24 @@ export function McdCanvas({
     [dispatch, onSelectionChange, state.mcd],
   )
 
+  const renderedNodes = useMemo(
+    () =>
+      activeHighlightIds.size === 0
+        ? nodes
+        : nodes.map((node) =>
+            activeHighlightIds.has(node.id)
+              ? { ...node, className: `${node.className ? `${node.className} ` : ''}meriz-problem-blink` }
+              : node,
+          ),
+    [nodes, activeHighlightIds],
+  )
+
   return (
     <section ref={paneRef} aria-label={t("Zone de dessin du MCD")} className="relative min-h-0 min-w-0 flex-1 bg-canvas">
       <McdDispatchContext.Provider value={dispatch}>
       <RemoteSelectionContext.Provider value={canvasOthers}>
       <ReactFlow<McdFlowNode, LegFlowEdge>
-        nodes={nodes}
+        nodes={renderedNodes}
         edges={anchoredEdges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}

@@ -655,3 +655,14 @@ html[data-motion='off'] [class*='motion-safe:'] { translate: none !important; }
 @media (pointer: coarse) {
   .meriz-select-trigger, .meriz-select-option { min-height: 2.5rem; }
 }
+
+@keyframes meriz-blink {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  20%, 60% { box-shadow: 0 0 0 5px var(--c-danger, #ef4444), 0 0 18px 2px var(--c-danger, #ef4444); }
+  40%, 80% { box-shadow: 0 0 0 2px var(--c-mark); }
+}
+
+.meriz-problem-blink {
+  animation: meriz-blink 2s ease-in-out 1;
+  border-radius: 0.75rem;
+}

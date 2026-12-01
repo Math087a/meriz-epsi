@@ -341,14 +341,19 @@ export function Editor({
     dispatch({ type: 'SET_SQL_TYPE', propertyId: columnId, value })
   }, [dispatch])
 
-  // Clic sur un problème : sélectionne l'élément fautif dans le canvas.
+  // Clic sur un problème : sélectionne l'élément fautif dans le canvas et fait clignoter 2s.
+  const [problemHighlight, setProblemHighlight] = useState<{ ids: string[]; nonce: number } | undefined>(undefined)
   const selectElement = useCallback(
-    (elementId: string) => {
+    (elementId: string, elementIds?: string[]) => {
       if (findEntity(state.mcd, elementId) || findAssociation(state.mcd, elementId)) {
         setSelection({ nodeIds: new Set([elementId]), edgeIds: new Set() })
       } else if (findLeg(state.mcd, elementId)) {
         setSelection({ nodeIds: new Set(), edgeIds: new Set([elementId]) })
       }
+      setProblemHighlight({
+        ids: elementIds && elementIds.length > 0 ? elementIds : [elementId],
+        nonce: Date.now(),
+      })
     },
     [state.mcd],
   )
@@ -449,6 +454,7 @@ export function Editor({
               onSelectionChange={setSelection}
               problems={problems}
               onSelectElement={selectElement}
+              highlight={problemHighlight}
               canGenerate={!EXAM_MODE && allowedViews.includes('mld')}
               onGenerate={handleGenerate}
               isActive={activeView === 'mcd'}

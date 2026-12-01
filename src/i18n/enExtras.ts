@@ -1,5 +1,12 @@
 /** Phrases contextualisées et accords. */
 export const englishExtras: Readonly<Record<string, string>> = {
+  "Nommer automatiquement": "Auto-name",
+  "Renommer en « {0} »": "Rename to '{0}'",
+  "Ajouter un attribut": "Add an attribute",
+  "Définir « {0} » comme clé": "Set '{0}' as key",
+  "Ajouter des rôles (role_1, role_2)": "Add roles (role_1, role_2)",
+  "Correction appliquée. Ctrl+Z permet d’annuler.": "Fix applied. Ctrl+Z to undo.",
+  "Corriger": "Fix",
   "Ouvrir un contrôle": "Open an exam",
   "Ce fichier n’a pas été créé en Mode Contrôle et ne peut pas être ouvert ici.": "This file was not created in Exam Mode and cannot be opened here.",
   "Ajouter une vue MLD": "Add MLD view",

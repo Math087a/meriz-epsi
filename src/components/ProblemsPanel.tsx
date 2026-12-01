@@ -1,14 +1,18 @@
 import { t } from "../i18n/runtime"
 import { useLanguage } from "../lib/useLanguage"
+import type { Dispatch } from 'react'
 import type { Mcd } from '../model/mcd'
+import type { McdAction } from '../model/mcdReducer'
 import type { ValidationProblem } from '../model/validate'
 import { validationErrors, validationWarnings } from '../model/validate'
 import { findAssociation, findEntity, findLeg } from '../model/queries'
+import { useToast } from './ui/toastContext'
 
 interface ProblemsPanelProps {
   problems: ValidationProblem[]
   mcd: Mcd
-  onSelectElement: (elementId: string) => void
+  onSelectElement: (elementId: string, elementIds?: string[]) => void
+  dispatch?: Dispatch<McdAction>
 }
 
 function isSelectable(mcd: Mcd, elementId: string): boolean {
@@ -24,12 +28,14 @@ interface ProblemGroupProps {
   icon: string
   problems: ValidationProblem[]
   mcd: Mcd
-  onSelectElement: (elementId: string) => void
+  onSelectElement: (elementId: string, elementIds?: string[]) => void
+  dispatch?: Dispatch<McdAction>
   toneClass: string
 }
 
-function ProblemGroup({ title, icon, problems, mcd, onSelectElement, toneClass }: ProblemGroupProps) {
+function ProblemGroup({ title, icon, problems, mcd, onSelectElement, dispatch, toneClass }: ProblemGroupProps) {
   useLanguage()
+  const toast = useToast()
   if (problems.length === 0) {
     return null
   }
@@ -40,8 +46,14 @@ function ProblemGroup({ title, icon, problems, mcd, onSelectElement, toneClass }
       </h3>
       <ul className="mt-1 flex flex-col gap-1">
         {problems.map((problem, index) => {
-          const elementId = problem.elementId
-          const selectable = elementId !== undefined && isSelectable(mcd, elementId)
+          const targetIds = (problem.elementIds && problem.elementIds.length > 0
+            ? problem.elementIds
+            : problem.elementId
+              ? [problem.elementId]
+              : []
+          ).filter((id) => isSelectable(mcd, id))
+          const firstId = targetIds[0]
+          const selectable = firstId !== undefined
           const body = (
             <>
               <div>
@@ -55,18 +67,39 @@ function ProblemGroup({ title, icon, problems, mcd, onSelectElement, toneClass }
               )}
             </>
           )
+          const fixButton = problem.fix && dispatch ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                for (const action of problem.fix!.actions) {
+                  dispatch(action)
+                }
+                toast(t("Correction appliquée. Ctrl+Z permet d’annuler."))
+              }}
+              className="mt-1.5 inline-flex items-center rounded border border-line-strong bg-surface px-2 py-0.5 text-micro font-medium text-ink shadow-soft hover:bg-accent-soft hover:text-accent-ink"
+            >
+              {t("Corriger")} : {problem.fix.label}
+            </button>
+          ) : null
           return (
             <li key={index}>
               {selectable ? (
-                <button
-                  type="button"
-                  onClick={() => onSelectElement(elementId)}
-                  className={`w-full rounded-lg border px-2 py-1 text-left text-xs ${toneClass}`}
-                >
-                  {body}
-                </button>
+                <div className={`rounded-lg border px-2 py-1 text-xs ${toneClass}`}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectElement(firstId, targetIds)}
+                    className="w-full text-left"
+                  >
+                    {body}
+                  </button>
+                  {fixButton}
+                </div>
               ) : (
-                <p className={`rounded-lg border px-2 py-1 text-xs ${toneClass}`}>{body}</p>
+                <div className={`rounded-lg border px-2 py-1 text-xs ${toneClass}`}>
+                  {body}
+                  {fixButton}
+                </div>
               )}
             </li>
           )
@@ -82,7 +115,7 @@ function ProblemGroup({ title, icon, problems, mcd, onSelectElement, toneClass }
  * région live : annoncer chaque message à chaque frappe serait du
  * bavardage pour un lecteur d'écran.
  */
-export function ProblemsPanel({ problems, mcd, onSelectElement }: ProblemsPanelProps) {
+export function ProblemsPanel({ problems, mcd, onSelectElement, dispatch }: ProblemsPanelProps) {
   useLanguage()
   const errors = validationErrors(problems)
   const warnings = validationWarnings(problems)
@@ -106,6 +139,7 @@ export function ProblemsPanel({ problems, mcd, onSelectElement }: ProblemsPanelP
         problems={errors}
         mcd={mcd}
         onSelectElement={onSelectElement}
+        dispatch={dispatch}
         toneClass="border-danger/50 bg-danger-soft hover:border-danger"
       />
       <ProblemGroup
@@ -114,6 +148,7 @@ export function ProblemsPanel({ problems, mcd, onSelectElement }: ProblemsPanelP
         problems={warnings}
         mcd={mcd}
         onSelectElement={onSelectElement}
+        dispatch={dispatch}
         toneClass="border-warning/50 bg-warning-soft hover:border-warning"
       />
     </section>
