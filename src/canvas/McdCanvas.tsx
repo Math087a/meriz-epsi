@@ -396,48 +396,179 @@ export function McdCanvas({
   const anchoredEdges = useMemo(() => {
     const boxes = new Map(nodes.map((node) => [node.id, anchorBox(node)]))
     const nextCache = new Map<string, { base: LegFlowEdge; result: LegFlowEdge }>()
-    const next = edges.map((edge) => {
+
+    // 1. Calculer les ancrages de base et répartir les enfants d'héritage sur les 3 points du bas.
+    const inhChildGroups = new Map<string, LegFlowEdge[]>()
+    for (const edge of edges) {
+      if (edge.id.startsWith('inh-c-')) {
+        const list = inhChildGroups.get(edge.source) ?? []
+        list.push(edge)
+        inhChildGroups.set(edge.source, list)
+      }
+    }
+    const inhChildHandles = new Map<string, string>()
+    for (const group of inhChildGroups.values()) {
+      const sorted = [...group].sort((a, b) => {
+        const ba = boxes.get(a.target)
+        const bb = boxes.get(b.target)
+        const ax = ba ? ba.x + ba.width / 2 : 0
+        const bx = bb ? bb.x + bb.width / 2 : 0
+        return ax !== bx ? ax - bx : a.id.localeCompare(b.id)
+      })
+      const n = sorted.length
+      const slots =
+        n === 1
+          ? ['bottom']
+          : n === 2
+            ? ['bottom-left', 'bottom-right']
+            : ['bottom-left', 'bottom', 'bottom-right']
+      sorted.forEach((edge, i) => {
+        const slot = n <= 3 ? slots[i] : slots[Math.round((i * 2) / (n - 1))]
+        inhChildHandles.set(edge.id, slot)
+      })
+    }
+
+    interface ResolvedEdge {
+      edge: LegFlowEdge
+      edgeMode: EdgeDisplayMode
+      sourceHandle?: string
+      targetHandle?: string
+      sourceBox?: ReturnType<typeof anchorBox>
+      targetBox?: ReturnType<typeof anchorBox>
+    }
+
+    const resolved: ResolvedEdge[] = edges.map((edge) => {
       const hasCustom = Boolean(edge.data?.labelPosition)
       const edgeMode = edgeModes.get(edge.id) ?? (hasCustom ? 'curved' : 'step')
       const source = boxes.get(edge.source)
       const target = boxes.get(edge.target)
-      const cached = anchoredCacheRef.current.get(edge.id)
       if (!source || !target) {
-        if (cached && cached.base === edge && cached.result.data?.edgeMode === edgeMode) {
-          nextCache.set(edge.id, cached)
-          return cached.result
-        }
-        const result = edge.data?.edgeMode === edgeMode
-          ? edge
-          : { ...edge, data: { ...edge.data, edgeMode } }
-        nextCache.set(edge.id, { base: edge, result })
-        return result
+        return { edge, edgeMode, sourceHandle: edge.sourceHandle ?? undefined, targetHandle: edge.targetHandle ?? undefined }
       }
       const useLabelAnchor = edgeMode === 'curved' || edgeMode === 'straight-offset'
-      const anchors =
-        edge.id.startsWith('inh-p-') || edge.id.startsWith('inh-c-')
-          ? pickAnchors(source, target)
-          : pickAnchorsTowards(source, target, useLabelAnchor ? edge.data?.labelPosition : undefined)
+      if (edge.id.startsWith('inh-p-')) {
+        const targetAnchors = pickAnchors(source, target)
+        return {
+          edge,
+          edgeMode,
+          sourceHandle: 'top',
+          targetHandle: targetAnchors.targetHandle,
+          sourceBox: source,
+          targetBox: target,
+        }
+      }
+      if (edge.id.startsWith('inh-c-')) {
+        const targetAnchors = pickAnchors(source, target)
+        return {
+          edge,
+          edgeMode,
+          sourceHandle: inhChildHandles.get(edge.id) ?? 'bottom',
+          targetHandle: targetAnchors.targetHandle,
+          sourceBox: source,
+          targetBox: target,
+        }
+      }
+      const anchors = pickAnchorsTowards(source, target, useLabelAnchor ? edge.data?.labelPosition : undefined)
+      return {
+        edge,
+        edgeMode,
+        sourceHandle: anchors.sourceHandle,
+        targetHandle: anchors.targetHandle,
+        sourceBox: source,
+        targetBox: target,
+      }
+    })
+
+    // 2. Séparer les branches qui partagent le même point d'ancrage (évite le chevauchement).
+    const sourceOffsets = new Map<string, { x: number; y: number }>()
+    const targetOffsets = new Map<string, { x: number; y: number }>()
+    const stepPositions = new Map<string, number>()
+
+    const sourceGroups = new Map<string, ResolvedEdge[]>()
+    const targetGroups = new Map<string, ResolvedEdge[]>()
+    for (const item of resolved) {
+      if (item.sourceHandle && item.sourceBox && item.targetBox) {
+        const key = `${item.edge.source}:${item.sourceHandle}`
+        const list = sourceGroups.get(key) ?? []
+        list.push(item)
+        sourceGroups.set(key, list)
+      }
+      if (item.targetHandle && item.sourceBox && item.targetBox) {
+        const key = `${item.edge.target}:${item.targetHandle}`
+        const list = targetGroups.get(key) ?? []
+        list.push(item)
+        targetGroups.set(key, list)
+      }
+    }
+
+    for (const group of sourceGroups.values()) {
+      if (group.length < 2) continue
+      const handle = group[0].sourceHandle!
+      const horizontal = handle === 'left' || handle === 'right'
+      const sorted = [...group].sort((a, b) => {
+        const ca = horizontal ? a.targetBox!.y + a.targetBox!.height / 2 : a.targetBox!.x + a.targetBox!.width / 2
+        const cb = horizontal ? b.targetBox!.y + b.targetBox!.height / 2 : b.targetBox!.x + b.targetBox!.width / 2
+        return ca !== cb ? ca - cb : a.edge.id.localeCompare(b.edge.id)
+      })
+      const n = sorted.length
+      sorted.forEach((item, i) => {
+        const delta = i - (n - 1) / 2
+        const spread = Math.round(delta * 8)
+        sourceOffsets.set(item.edge.id, horizontal ? { x: 0, y: spread } : { x: spread, y: 0 })
+        const stepPos = Math.max(0.2, Math.min(0.8, Number((0.5 + delta * 0.14).toFixed(3))))
+        stepPositions.set(item.edge.id, stepPos)
+      })
+    }
+
+    for (const group of targetGroups.values()) {
+      if (group.length < 2) continue
+      const handle = group[0].targetHandle!
+      const horizontal = handle === 'left' || handle === 'right'
+      const sorted = [...group].sort((a, b) => {
+        const ca = horizontal ? a.sourceBox!.y + a.sourceBox!.height / 2 : a.sourceBox!.x + a.sourceBox!.width / 2
+        const cb = horizontal ? b.sourceBox!.y + b.sourceBox!.height / 2 : b.sourceBox!.x + b.sourceBox!.width / 2
+        return ca !== cb ? ca - cb : a.edge.id.localeCompare(b.edge.id)
+      })
+      const n = sorted.length
+      sorted.forEach((item, i) => {
+        const delta = i - (n - 1) / 2
+        const spread = Math.round(delta * 8)
+        targetOffsets.set(item.edge.id, horizontal ? { x: 0, y: spread } : { x: spread, y: 0 })
+      })
+    }
+
+    const next = resolved.map(({ edge, edgeMode, sourceHandle, targetHandle }) => {
+      const sOff = sourceOffsets.get(edge.id)
+      const tOff = targetOffsets.get(edge.id)
+      const stepPos = stepPositions.get(edge.id)
+      const cached = anchoredCacheRef.current.get(edge.id)
+      const sameOffsets = (a?: { x: number; y: number }, b?: { x: number; y: number }) =>
+        (a?.x ?? 0) === (b?.x ?? 0) && (a?.y ?? 0) === (b?.y ?? 0)
       if (
         cached &&
         cached.base === edge &&
-        cached.result.sourceHandle === anchors.sourceHandle &&
-        cached.result.targetHandle === anchors.targetHandle &&
-        cached.result.data?.edgeMode === edgeMode
+        cached.result.sourceHandle === sourceHandle &&
+        cached.result.targetHandle === targetHandle &&
+        cached.result.data?.edgeMode === edgeMode &&
+        sameOffsets(cached.result.data?.sourceOffset, sOff) &&
+        sameOffsets(cached.result.data?.targetOffset, tOff) &&
+        cached.result.data?.stepPosition === stepPos
       ) {
         nextCache.set(edge.id, cached)
         return cached.result
       }
-      const sameAnchors =
-        edge.sourceHandle === anchors.sourceHandle && edge.targetHandle === anchors.targetHandle
-      const sameMode = edge.data?.edgeMode === edgeMode
-      const result = sameAnchors && sameMode
-        ? edge
-        : {
-            ...edge,
-            ...anchors,
-            data: sameMode ? edge.data : { ...edge.data, edgeMode },
-          }
+      const result: LegFlowEdge = {
+        ...edge,
+        ...(sourceHandle !== undefined ? { sourceHandle } : {}),
+        ...(targetHandle !== undefined ? { targetHandle } : {}),
+        data: {
+          ...edge.data,
+          edgeMode,
+          ...(sOff ? { sourceOffset: sOff } : {}),
+          ...(tOff ? { targetOffset: tOff } : {}),
+          ...(stepPos !== undefined ? { stepPosition: stepPos } : {}),
+        },
+      }
       nextCache.set(edge.id, { base: edge, result })
       return result
     })

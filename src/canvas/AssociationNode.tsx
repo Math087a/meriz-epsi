@@ -28,8 +28,8 @@ export function AssociationNode({ data, selected, isConnectable }: NodeProps<Ass
        * sur le bord et la bague, pour que les deux signaux ne se
        * confondent pas.
        */
-      className={`border px-6 py-3 text-center text-ink shadow-soft ${
-        hasComments && showComments ? 'max-w-md rounded-2xl' : 'rounded-full'
+      className={`w-max min-w-28 border px-6 py-3 text-center text-ink shadow-soft ${
+        hasComments && showComments ? 'rounded-2xl' : 'rounded-full'
       } ${
         selected
           ? 'border-mark ring-3 ring-mark/45 ring-offset-2 ring-offset-canvas'
@@ -37,7 +37,7 @@ export function AssociationNode({ data, selected, isConnectable }: NodeProps<Ass
       } bg-accent-soft`}
     >
       <div className="flex items-center justify-center gap-2 text-sm font-semibold tracking-tight">
-        <span>{association.name}</span>
+        <span className="whitespace-nowrap">{association.name}</span>
         {hasComments && (
           <button
             type="button"
@@ -45,7 +45,7 @@ export function AssociationNode({ data, selected, isConnectable }: NodeProps<Ass
             onPointerDown={(e) => e.stopPropagation()}
             aria-label={showComments ? t("Masquer les commentaires") : t("Afficher les commentaires")}
             title={showComments ? t("Masquer les commentaires") : t("Afficher les commentaires")}
-            className="nodrag nopan inline-flex shrink-0 items-center gap-1 rounded border border-line-strong bg-surface px-1.5 py-0.5 font-mono text-[10px] leading-none text-ink hover:bg-surface-soft"
+            className="nodrag nopan inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 font-mono text-[10px] leading-none text-ink-soft hover:bg-surface/40 hover:text-ink"
           >
             <span className="font-sans font-semibold text-accent-ink">com</span>
             <span
@@ -69,7 +69,7 @@ export function AssociationNode({ data, selected, isConnectable }: NodeProps<Ass
                 </span>
               </div>
               {showComments && attribute.comment?.trim() && (
-                <p className="mt-0.5 pl-4 whitespace-pre-wrap break-words text-left text-micro leading-snug text-accent-ink">
+                <p className="mt-0.5 max-w-sm pl-4 whitespace-pre-wrap break-words text-left text-micro leading-snug text-accent-ink">
                   {attribute.comment}
                 </p>
               )}

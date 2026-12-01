@@ -38,6 +38,10 @@ export type LegFlowEdge = Edge<
     labelPosition?: { x: number; y: number }
     /** Mode d'affichage du tracé : rectangulaire, droit dans l'axe, arrondi ou droit décalé. */
     edgeMode?: EdgeDisplayMode
+    /** Décalage de branche pour éviter le chevauchement quand plusieurs liens partagent le même côté. */
+    sourceOffset?: { x: number; y: number }
+    targetOffset?: { x: number; y: number }
+    stepPosition?: number
   },
   'leg'
 >

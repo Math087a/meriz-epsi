@@ -93,25 +93,28 @@ export function InheritanceNode({ data, selected, isConnectable }: NodeProps<Inh
         </button>
       )}
 
-      {/* Bottom Handle vers les entités filles */}
+      {/* Les 3 points du bas vers les entités filles */}
       <Handle
         type="source"
-        id="bottom"
+        id="bottom-left"
         position={Position.Bottom}
-        className="meriz-handle !bg-accent-ink"
-        isConnectable={isConnectable}
-      />
-      <Handle
-        type="source"
-        id="left"
-        position={Position.Left}
+        style={{ left: '25%' }}
         className="meriz-handle"
         isConnectable={isConnectable}
       />
       <Handle
         type="source"
-        id="right"
-        position={Position.Right}
+        id="bottom"
+        position={Position.Bottom}
+        style={{ left: '50%' }}
+        className="meriz-handle !bg-accent-ink"
+        isConnectable={isConnectable}
+      />
+      <Handle
+        type="source"
+        id="bottom-right"
+        position={Position.Bottom}
+        style={{ left: '75%' }}
         className="meriz-handle"
         isConnectable={isConnectable}
       />

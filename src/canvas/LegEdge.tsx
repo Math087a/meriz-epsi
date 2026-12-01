@@ -33,9 +33,27 @@ export function LegEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
   // seule étape d'annulation au bout.
   const gesture = useGestureStream(dispatch ?? IGNORE_ACTION)
 
+  const sx = sourceX + (data?.sourceOffset?.x ?? 0)
+  const sy = sourceY + (data?.sourceOffset?.y ?? 0)
+  const tx = targetX + (data?.targetOffset?.x ?? 0)
+  const ty = targetY + (data?.targetOffset?.y ?? 0)
+  const dist = Math.hypot(tx - sx, ty - sy)
+  const stepOffset = Math.max(6, Math.min(24, dist / 4))
+  const stepRadius = Math.min(12, Math.max(4, dist / 4))
+
   // 4 modes : rectangulaire (step), droit dans l'axe (straight-axis), arrondi (curved), droit décalé (straight-offset).
-  const [stepPath, stepLabelX, stepLabelY] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, borderRadius: 12, offset: 24 })
-  const [straightPath, straightLabelX, straightLabelY] = getStraightPath({ sourceX, sourceY, targetX, targetY })
+  const [stepPath, stepLabelX, stepLabelY] = getSmoothStepPath({
+    sourceX: sx,
+    sourceY: sy,
+    targetX: tx,
+    targetY: ty,
+    sourcePosition,
+    targetPosition,
+    borderRadius: stepRadius,
+    offset: stepOffset,
+    stepPosition: data?.stepPosition ?? 0.5,
+  })
+  const [straightPath, straightLabelX, straightLabelY] = getStraightPath({ sourceX: sx, sourceY: sy, targetX: tx, targetY: ty })
   const mode = dragPosition ? 'curved' : (data?.edgeMode ?? (data?.labelPosition ? 'curved' : 'step'))
   const label =
     mode === 'step'
@@ -43,19 +61,20 @@ export function LegEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
       : mode === 'straight-axis'
         ? { x: straightLabelX, y: straightLabelY }
         : (dragPosition ?? data?.labelPosition ?? { x: stepLabelX, y: stepLabelY })
-  const controlX = 2 * label.x - (sourceX + targetX) / 2
-  const controlY = 2 * label.y - (sourceY + targetY) / 2
+  const controlX = 2 * label.x - (sx + tx) / 2
+  const controlY = 2 * label.y - (sy + ty) / 2
   const path =
     mode === 'step'
       ? stepPath
       : mode === 'straight-axis'
         ? straightPath
         : mode === 'straight-offset'
-          ? `M ${sourceX},${sourceY} L ${label.x},${label.y} L ${targetX},${targetY}`
-          : `M ${sourceX},${sourceY} Q ${controlX},${controlY} ${targetX},${targetY}`
+          ? `M ${sx},${sy} L ${label.x},${label.y} L ${tx},${ty}`
+          : `M ${sx},${sy} Q ${controlX},${controlY} ${tx},${ty}`
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (!dispatch) return
+    event.preventDefault()
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
     dragStartRef.current = { x: event.clientX, y: event.clientY }
@@ -137,10 +156,12 @@ export function LegEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
         <EdgeLabelRenderer>
           <div
             style={{
+              top: 0,
+              left: 0,
               transform: `translate(-50%, -50%) translate(${label.x}px, ${label.y}px)`,
               pointerEvents: 'all',
             }}
-            className={`nodrag nopan absolute cursor-move touch-none rounded-control border bg-surface px-2 py-0.5 font-mono text-micro font-medium shadow-soft ${
+            className={`nodrag nopan absolute select-none cursor-move touch-none rounded-control border bg-surface px-2 py-0.5 font-mono text-micro font-medium shadow-soft ${
               selected ? 'border-mark font-semibold text-accent-ink' : 'border-line-strong text-ink'
             }`}
             title={t("Glisser pour déplacer l'étiquette")}

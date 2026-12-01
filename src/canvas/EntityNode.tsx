@@ -29,16 +29,14 @@ export function EntityNode({ data, selected, isConnectable }: NodeProps<EntityFl
        * une teinte qui change. La largeur du bord ne bouge pas, sinon la
        * boîte du nœud grandirait et les pattes sauteraient.
        */
-      className={`min-w-44 rounded-node border bg-surface text-ink shadow-soft ${
-        hasComments && showComments ? 'max-w-md' : ''
-      } ${
+      className={`w-max min-w-44 rounded-node border bg-surface text-ink shadow-soft ${
         selected
           ? 'border-mark ring-3 ring-mark/45 ring-offset-2 ring-offset-canvas'
           : 'border-line-strong'
       }`}
     >
       <div className="flex items-center justify-between gap-2 rounded-t-node border-b border-line bg-accent-soft px-3 py-2 text-sm font-semibold tracking-tight text-ink">
-        <span className="flex-1 text-center">{entity.name}</span>
+        <span className="flex-1 whitespace-nowrap text-center">{entity.name}</span>
         {hasComments && (
           <button
             type="button"
@@ -46,7 +44,7 @@ export function EntityNode({ data, selected, isConnectable }: NodeProps<EntityFl
             onPointerDown={(e) => e.stopPropagation()}
             aria-label={showComments ? t("Masquer les commentaires") : t("Afficher les commentaires")}
             title={showComments ? t("Masquer les commentaires") : t("Afficher les commentaires")}
-            className="nodrag nopan inline-flex shrink-0 items-center gap-1 rounded border border-line-strong bg-surface px-1.5 py-0.5 font-mono text-[10px] leading-none text-ink hover:bg-surface-soft"
+            className="nodrag nopan inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 font-mono text-[10px] leading-none text-ink-soft hover:bg-surface/40 hover:text-ink"
           >
             <span className="font-sans font-semibold text-accent-ink">com</span>
             <span
@@ -81,7 +79,7 @@ export function EntityNode({ data, selected, isConnectable }: NodeProps<EntityFl
               )}
             </div>
             {showComments && attribute.comment?.trim() && (
-              <p className="mt-0.5 pl-4 whitespace-pre-wrap break-words text-micro leading-snug text-accent-ink">
+              <p className="mt-0.5 max-w-sm pl-4 whitespace-pre-wrap break-words text-micro leading-snug text-accent-ink">
                 {attribute.comment}
               </p>
             )}

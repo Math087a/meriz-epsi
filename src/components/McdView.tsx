@@ -27,12 +27,21 @@ import { Notice } from './ui/Notice'
 import type { CollabInk } from '../model/collabProvider'
 import type { InkPoint } from '../model/inkTrace'
 
-const PANEL_MIN = 240
-const PANEL_MAX = 640
+const PANEL_MIN = 220
+const PANEL_MAX = 900
 const PANEL_STEP = 16
+const PANEL_WIDTH_KEY = 'meriz-inspector-width'
 
 function clampWidth(width: number): number {
   return Math.min(PANEL_MAX, Math.max(PANEL_MIN, width))
+}
+
+function loadPanelWidth(): number {
+  try {
+    const saved = Number(localStorage.getItem(PANEL_WIDTH_KEY))
+    if (Number.isFinite(saved) && saved >= PANEL_MIN) return clampWidth(saved)
+  } catch { /* Stockage indisponible. */ }
+  return 300
 }
 
 interface McdViewProps {
@@ -107,7 +116,10 @@ export function McdView({
   const panelId = useId()
   const panelButtonId = useId()
   const [panelOpen, setPanelOpen] = useState(false)
-  const [panelWidth, setPanelWidth] = useState(300)
+  const [panelWidth, setPanelWidth] = useState(loadPanelWidth)
+  useEffect(() => {
+    try { localStorage.setItem(PANEL_WIDTH_KEY, String(panelWidth)) } catch { /* Stockage indisponible. */ }
+  }, [panelWidth])
   const [commentDraft, setCommentDraft] = useState(false)
   const [threadOpen, setThreadOpen] = useState(false)
   const [placing, setPlacing] = useState(false)
@@ -206,15 +218,22 @@ export function McdView({
     const startX = event.clientX
     const startWidth = panelWidth
     const separator = event.currentTarget
-    separator.setPointerCapture(event.pointerId)
+    const pointerId = event.pointerId
+    separator.setPointerCapture(pointerId)
     const onMove = (moveEvent: globalThis.PointerEvent) => {
       setPanelWidth(clampWidth(startWidth + (startX - moveEvent.clientX)))
     }
-    const onUp = () => {
+    const onEnd = () => {
       separator.removeEventListener('pointermove', onMove)
+      separator.removeEventListener('pointerup', onEnd)
+      separator.removeEventListener('pointercancel', onEnd)
+      if (separator.hasPointerCapture(pointerId)) {
+        separator.releasePointerCapture(pointerId)
+      }
     }
     separator.addEventListener('pointermove', onMove)
-    separator.addEventListener('pointerup', onUp, { once: true })
+    separator.addEventListener('pointerup', onEnd)
+    separator.addEventListener('pointercancel', onEnd)
   }
 
   const onSeparatorKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -315,15 +334,18 @@ export function McdView({
             aria-valuemin={PANEL_MIN}
             aria-valuemax={PANEL_MAX}
             aria-valuenow={panelWidth}
+            title={t("Glisser pour redimensionner le panneau")}
             tabIndex={0}
             onPointerDown={onSeparatorPointerDown}
             onKeyDown={onSeparatorKeyDown}
-            className="editor-panel-resize w-1.5 shrink-0 cursor-col-resize bg-line hover:bg-mark"
-          />
+            className="editor-panel-resize group flex w-2 shrink-0 cursor-col-resize items-center justify-center bg-line/60 transition-colors hover:bg-mark/25"
+          >
+            <span aria-hidden="true" className="h-8 w-0.5 rounded-full bg-line-strong transition-colors group-hover:bg-mark" />
+          </div>
         )}
         <div
           id={panelId}
-          style={{ width: panelWidth, maxWidth: '60vw' }}
+          style={{ width: panelWidth, maxWidth: '75vw' }}
           className={'editor-inspector ' + (panelOpen ? '' : 'hidden')}
         >
           <div className="flex items-center justify-between border-b border-line px-3 py-1.5">
