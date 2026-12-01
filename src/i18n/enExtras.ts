@@ -1,5 +1,9 @@
 /** Phrases contextualisées et accords. */
 export const englishExtras: Readonly<Record<string, string>> = {
+  "Une propriété non affectée du dictionnaire n'a pas de nom.": "An unplaced dictionary property has no name.",
+  "Corriger : supprimez cette ligne vide dans l’onglet « Non affectées » du dictionnaire.": "Fix: delete this empty row in the 'Unplaced' tab of the dictionary.",
+  "Supprimer cette propriété vide": "Delete this empty property",
+  "Supprimer le doublon non affecté": "Delete the unplaced duplicate",
   "Nommer automatiquement": "Auto-name",
   "Renommer en « {0} »": "Rename to '{0}'",
   "Ajouter un attribut": "Add an attribute",

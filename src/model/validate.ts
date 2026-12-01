@@ -97,15 +97,24 @@ export function validate(mcd: Mcd): ValidationProblem[] {
     if (name === '') {
       unnamedPropCount += 1
       error(
-        t("Une propriété du dictionnaire n'a pas de nom."),
+        ownerId
+          ? t("Une propriété du dictionnaire n'a pas de nom.")
+          : t("Une propriété non affectée du dictionnaire n'a pas de nom."),
         ownerId,
-        t("Corriger : donnez un nom à cette propriété dans le dictionnaire."),
+        ownerId
+          ? t("Corriger : donnez un nom à cette propriété dans le dictionnaire.")
+          : t("Corriger : supprimez cette ligne vide dans l’onglet « Non affectées » du dictionnaire."),
         {
           ...(ownerId ? { elementIds: [ownerId] } : {}),
-          fix: {
-            label: t("Nommer automatiquement"),
-            actions: [{ type: 'UPDATE_PROPERTY', propertyId: property.id, patch: { name: `propriete_${unnamedPropCount}` } }],
-          },
+          fix: ownerId
+            ? {
+                label: t("Nommer automatiquement"),
+                actions: [{ type: 'UPDATE_PROPERTY', propertyId: property.id, patch: { name: `propriete_${unnamedPropCount}` } }],
+              }
+            : {
+                label: t("Supprimer cette propriété vide"),
+                actions: [{ type: 'DELETE_PROPERTY', propertyId: property.id }],
+              },
         },
       )
       continue
@@ -113,20 +122,30 @@ export function validate(mcd: Mcd): ValidationProblem[] {
     const key = name.toLowerCase()
     const firstPropId = seenPropertyNames.get(key)
     if (firstPropId !== undefined) {
-      const firstOwnerId = findPlacement(mcd, firstPropId)?.owner.id
+      const firstPlacement = findPlacement(mcd, firstPropId)
+      const firstOwnerId = firstPlacement?.owner.id
       const ids = [firstOwnerId, ownerId].filter((x): x is string => Boolean(x))
+      const unplacedDuplicateId = !placement ? property.id : !firstPlacement ? firstPropId : null
       const ownerSlug = placement?.owner.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
-      const suggestedName = ownerSlug ? `${name}_${ownerSlug}` : `${name}_2`
+      const suggestedName =
+        ownerSlug && !name.toLowerCase().endsWith(`_${ownerSlug}`)
+          ? `${name}_${ownerSlug}`
+          : `${name}_2`
       error(
         t("Deux propriétés du dictionnaire portent le même nom « {0} ».", [name]),
         ids[0],
         t("Corriger : en Merise, chaque propriété du dictionnaire doit avoir un nom unique (ex. nom_client, nom_produit), ou réutilisez la même propriété si c’est la même donnée."),
         {
           ...(ids.length > 0 ? { elementIds: [...new Set(ids)] } : {}),
-          fix: {
-            label: t("Renommer en « {0} »", [suggestedName]),
-            actions: [{ type: 'UPDATE_PROPERTY', propertyId: property.id, patch: { name: suggestedName } }],
-          },
+          fix: unplacedDuplicateId
+            ? {
+                label: t("Supprimer le doublon non affecté"),
+                actions: [{ type: 'DELETE_PROPERTY', propertyId: unplacedDuplicateId }],
+              }
+            : {
+                label: t("Renommer en « {0} »", [suggestedName]),
+                actions: [{ type: 'UPDATE_PROPERTY', propertyId: property.id, patch: { name: suggestedName } }],
+              },
         },
       )
     } else {

@@ -1,3 +1,4 @@
+import { EXAM_MODE } from "./examMode"
 import { t } from "../i18n/runtime"
 import type { DocumentMeta, OpenedDocument } from '../model/document'
 import { emptyEditorState } from '../model/document'
@@ -219,7 +220,21 @@ export function createDocumentStore(storage: StorageLike, options: StoreOptions 
 
     saveContent: (id, state, mpdSettings) => {
       const meta = metas().find((m) => m.id === id)
-      if (!meta || !write(ENTRY_PREFIX + id, serializeModel(state, mpdSettings, meta.name))) {
+      if (!meta) return false
+      const payload = serializeModel(state, mpdSettings, meta.name)
+      if (!write(ENTRY_PREFIX + id, payload)) {
+        if (EXAM_MODE) {
+          const others = metas()
+            .filter((m) => m.id !== id)
+            .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+          for (const old of others) {
+            remove(ENTRY_PREFIX + old.id)
+            writeIndex(metas().filter((m) => m.id !== old.id))
+            if (write(ENTRY_PREFIX + id, payload)) {
+              return updateMeta(id, {}) !== null
+            }
+          }
+        }
         return false
       }
       return updateMeta(id, {}) !== null
