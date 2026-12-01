@@ -327,6 +327,7 @@ export function McdCanvas({
    */
   const selectionRef = useRef(selection)
   selectionRef.current = selection
+  const lastEmittedSelectionRef = useRef<CanvasSelection | null>(null)
 
   useEffect(() => {
     void locale // Les noms accessibles suivent la langue, sans changer les identifiants.
@@ -353,6 +354,9 @@ export function McdCanvas({
   }, [state.mcd, state.layout, locale])
 
   useEffect(() => {
+    if (lastEmittedSelectionRef.current === selection) {
+      return
+    }
     setNodes((current) => {
       let changed = false
       const next = current.map((node) => {
@@ -386,35 +390,64 @@ export function McdCanvas({
    * donc React Flow ne réconcilie pas les liens pour rien.
    */
   const [edgeModes, setEdgeModes] = useState<Map<string, EdgeDisplayMode>>(() => new Map())
+  const anchoredCacheRef = useRef<Map<string, { base: LegFlowEdge; result: LegFlowEdge }>>(new Map())
+  const anchoredListRef = useRef<LegFlowEdge[]>([])
 
   const anchoredEdges = useMemo(() => {
     const boxes = new Map(nodes.map((node) => [node.id, anchorBox(node)]))
+    const nextCache = new Map<string, { base: LegFlowEdge; result: LegFlowEdge }>()
     const next = edges.map((edge) => {
       const hasCustom = Boolean(edge.data?.labelPosition)
       const edgeMode = edgeModes.get(edge.id) ?? (hasCustom ? 'curved' : 'step')
       const source = boxes.get(edge.source)
       const target = boxes.get(edge.target)
+      const cached = anchoredCacheRef.current.get(edge.id)
       if (!source || !target) {
-        return edge.data?.edgeMode === edgeMode
+        if (cached && cached.base === edge && cached.result.data?.edgeMode === edgeMode) {
+          nextCache.set(edge.id, cached)
+          return cached.result
+        }
+        const result = edge.data?.edgeMode === edgeMode
           ? edge
           : { ...edge, data: { ...edge.data, edgeMode } }
+        nextCache.set(edge.id, { base: edge, result })
+        return result
       }
       const useLabelAnchor = edgeMode === 'curved' || edgeMode === 'straight-offset'
       const anchors =
         edge.id.startsWith('inh-p-') || edge.id.startsWith('inh-c-')
           ? pickAnchors(source, target)
           : pickAnchorsTowards(source, target, useLabelAnchor ? edge.data?.labelPosition : undefined)
+      if (
+        cached &&
+        cached.base === edge &&
+        cached.result.sourceHandle === anchors.sourceHandle &&
+        cached.result.targetHandle === anchors.targetHandle &&
+        cached.result.data?.edgeMode === edgeMode
+      ) {
+        nextCache.set(edge.id, cached)
+        return cached.result
+      }
       const sameAnchors =
         edge.sourceHandle === anchors.sourceHandle && edge.targetHandle === anchors.targetHandle
       const sameMode = edge.data?.edgeMode === edgeMode
-      if (sameAnchors && sameMode) return edge
-      return {
-        ...edge,
-        ...anchors,
-        data: sameMode ? edge.data : { ...edge.data, edgeMode },
-      }
+      const result = sameAnchors && sameMode
+        ? edge
+        : {
+            ...edge,
+            ...anchors,
+            data: sameMode ? edge.data : { ...edge.data, edgeMode },
+          }
+      nextCache.set(edge.id, { base: edge, result })
+      return result
     })
-    return next.every((edge, index) => edge === edges[index]) ? edges : next
+    anchoredCacheRef.current = nextCache
+    const prevList = anchoredListRef.current
+    if (next.length === prevList.length && next.every((edge, index) => edge === prevList[index])) {
+      return prevList
+    }
+    anchoredListRef.current = next
+    return next
   }, [edges, nodes, edgeModes])
 
   const onNodesChange = useCallback(
@@ -495,10 +528,12 @@ export function McdCanvas({
         ) {
           return previous
         }
-        return {
+        const next: CanvasSelection = {
           nodeIds: new Set(selectedNodes.map((n) => n.id)),
           edgeIds: new Set(selectedEdges.map((e) => e.id)),
         }
+        lastEmittedSelectionRef.current = next
+        return next
       })
     },
     [onSelectionChange],

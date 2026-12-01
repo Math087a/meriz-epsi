@@ -296,6 +296,8 @@ export function Editor({
         nodeIds: new Set([
           ...state.mcd.entities.map((e) => e.id),
           ...state.mcd.associations.map((a) => a.id),
+          ...(state.mcd.inheritances ?? []).map((i) => i.id),
+          ...(state.mcd.postits ?? []).map((p) => p.id),
         ]),
         edgeIds: new Set(state.mcd.associations.flatMap((a) => a.legs.map((l) => l.id))),
       })
