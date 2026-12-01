@@ -1,3 +1,4 @@
+import { EXAM_MODE } from "./examMode"
 import { t } from "../i18n/runtime"
 import type {
   Association,
@@ -35,6 +36,7 @@ export const MERIZ_VERSION = 2
 export interface MerizFile {
   format: typeof MERIZ_FORMAT
   version: typeof MERIZ_VERSION
+  mode?: 'controle' | 'standard'
   name?: string
   mcd: Mcd
   layout: McdLayout
@@ -47,7 +49,7 @@ export interface MerizFile {
  * l'ouverture. Nom absent ou vide : null.
  */
 export type ParseResult =
-  | { ok: true; state: McdEditorState; mpdSettings: MpdSettings | null; name: string | null }
+  | { ok: true; state: McdEditorState; mpdSettings: MpdSettings | null; name: string | null; mode?: 'controle' | 'standard' }
   | { ok: false; error: string }
 
 /** Sérialise l'état complet (nom, modèle, positions, réglages MPD) en JSON indenté. */
@@ -59,6 +61,7 @@ export function serializeModel(
   const file: MerizFile = {
     format: MERIZ_FORMAT,
     version: MERIZ_VERSION,
+    ...(EXAM_MODE ? { mode: 'controle' as const } : {}),
     name,
     mcd: state.mcd,
     layout: state.layout,
@@ -430,6 +433,7 @@ export function parseModelFile(text: string): ParseResult {
     },
     mpdSettings: parseMpdSettings(raw.mpd),
     name: parseName(raw.name),
+    ...(raw.mode === 'controle' || raw.mode === 'standard' ? { mode: raw.mode } : {}),
   }
 }
 

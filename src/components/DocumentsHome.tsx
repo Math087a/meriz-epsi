@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { EXAM_MODE } from "../lib/examMode"
 import { t } from "../i18n/runtime"
 import { useLanguage } from "../lib/useLanguage"
@@ -5,6 +6,7 @@ import type { ApiError } from '../lib/apiClient'
 import type { DocumentRepository } from '../lib/documentRepository'
 import { AccountStatus } from './AccountStatus'
 import { DocumentList } from './DocumentList'
+import { ImportFileButton } from './ImportFileButton'
 import { PreferencesControl } from './ui/PreferencesControl'
 import { ThemeSwitch } from './ui/ThemeSwitch'
 import { Button } from './ui/Button'
@@ -109,6 +111,12 @@ export function DocumentsHome({
   onClearNotice,
 }: DocumentsHomeProps) {
   useLanguage()
+  const [examImportError, setExamImportError] = useState<string | null>(null)
+  const handleExamImport = async (file: File) => {
+    setExamImportError(null)
+    const err = await onImportFile(file)
+    if (err) setExamImportError(err)
+  }
   return (
     <div className="h-dvh overflow-y-auto bg-shell font-sans text-ink">
       <SkipLink />
@@ -172,9 +180,23 @@ export function DocumentsHome({
                 <p className="text-sm leading-6 text-ink-soft">
                   {t("À la fin de l'épreuve, enregistrez votre copie en fichier (.meriz.json) ou exportez chaque module individuellement pour les transmettre à votre intervenant.")}
                 </p>
-                <Button size="md" variant="primary" onClick={() => void onNewDocument()}>
-                  {t("Nouveau contrôle")}
-                </Button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button size="md" variant="primary" onClick={() => void onNewDocument()}>
+                    {t("Nouveau contrôle")}
+                  </Button>
+                  <ImportFileButton
+                    accept=".json,application/json"
+                    onFile={(file) => void handleExamImport(file)}
+                    className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-control border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-soft"
+                  >
+                    {t("Ouvrir un contrôle")}
+                  </ImportFileButton>
+                </div>
+                {examImportError && (
+                  <Notice tone="error" className="w-full">
+                    {examImportError}
+                  </Notice>
+                )}
               </Card>
             ) : (
               <DocumentList

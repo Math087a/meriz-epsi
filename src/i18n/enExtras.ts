@@ -1,5 +1,7 @@
 /** Phrases contextualisées et accords. */
 export const englishExtras: Readonly<Record<string, string>> = {
+  "Ouvrir un contrôle": "Open an exam",
+  "Ce fichier n’a pas été créé en Mode Contrôle et ne peut pas être ouvert ici.": "This file was not created in Exam Mode and cannot be opened here.",
   "Ajouter une vue MLD": "Add MLD view",
   "Vue MLD": "MLD View",
   "Aucune patte ni attribut": "No legs or attributes",

@@ -1,3 +1,4 @@
+import { EXAM_MODE } from '../lib/examMode'
 import { t } from "../i18n/runtime"
 import { useLanguage } from "../lib/useLanguage"
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -22,6 +23,7 @@ import type { EditorOrigin, EditorTarget, OpenedSession } from './editorTarget'
 
 /** Délai laissé à un envoi en cours quand on quitte l'éditeur. */
 const LEAVE_FLUSH_MS = 3000
+const EXAM_ACTIVE_DOC_KEY = 'meriz-exam-active-doc'
 
 interface DocumentOpeningOptions {
   /** Dépôt de l'espace courant : le compte connecté, ou cet appareil. */
@@ -120,6 +122,9 @@ export function useDocumentOpening({
         return result.error
       }
       const saver = repository.createSaver(result.value)
+      if (EXAM_MODE && target.kind === 'document') {
+        try { localStorage.setItem(EXAM_ACTIVE_DOC_KEY, id) } catch { /* ignore */ }
+      }
       clearAnnouncement()
       setOpened((previous) => {
         previous?.saver.dispose()
@@ -371,6 +376,9 @@ export function useDocumentOpening({
    * libère. Aucune navigation ici, elle appartient à l'appelant.
    */
   const closeDocument = useCallback(async () => {
+    if (EXAM_MODE) {
+      try { localStorage.removeItem(EXAM_ACTIVE_DOC_KEY) } catch { /* ignore */ }
+    }
     if (current) {
       // On laisse un instant à l'envoi ; hors ligne, le travail reste gardé.
       await Promise.race([
@@ -381,6 +389,19 @@ export function useDocumentOpening({
     }
     setOpened(null)
   }, [current])
+
+  // En Mode Contrôle, rouvrir automatiquement le contrôle en cours après un rechargement.
+  const examRestoredRef = useRef(false)
+  useEffect(() => {
+    if (!EXAM_MODE || examRestoredRef.current || current) return
+    examRestoredRef.current = true
+    try {
+      const savedId = localStorage.getItem(EXAM_ACTIVE_DOC_KEY)
+      if (savedId) void openDocument(savedId)
+    } catch {
+      // ignore
+    }
+  }, [current, openDocument])
 
   return {
     opened,

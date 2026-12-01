@@ -1,3 +1,4 @@
+import { EXAM_MODE } from "./examMode"
 import { t } from "../i18n/runtime"
 import type { McdEditorState } from '../model/mcdReducer'
 import { DEFAULT_MPD_SETTINGS } from '../model/mpd'
@@ -58,6 +59,12 @@ export async function importModelFile(file: File): Promise<ImportResult> {
   const result = parseModelFile(text)
   if (!result.ok) {
     return result
+  }
+  if (EXAM_MODE && result.mode !== 'controle' && result.state.exam === undefined) {
+    return {
+      ok: false,
+      error: t("Ce fichier n’a pas été créé en Mode Contrôle et ne peut pas être ouvert ici."),
+    }
   }
   return {
     ok: true,
