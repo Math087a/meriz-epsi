@@ -49,7 +49,13 @@ export function EntityNode({ data, selected, isConnectable }: NodeProps<EntityFl
             className="nodrag nopan inline-flex shrink-0 items-center gap-1 rounded border border-line-strong bg-surface px-1.5 py-0.5 font-mono text-[10px] leading-none text-ink hover:bg-surface-soft"
           >
             <span className="font-sans font-semibold text-accent-ink">com</span>
-            <span>{showComments ? '>' : '<'}</span>
+            <span
+              className={`inline-block transition-transform duration-200 ${
+                showComments ? 'rotate-180' : 'rotate-0'
+              }`}
+            >
+              &lt;
+            </span>
           </button>
         )}
       </div>
@@ -75,7 +81,7 @@ export function EntityNode({ data, selected, isConnectable }: NodeProps<EntityFl
               )}
             </div>
             {showComments && attribute.comment?.trim() && (
-              <p className="mt-0.5 whitespace-pre-wrap break-words text-micro leading-snug text-accent-ink">
+              <p className="mt-0.5 pl-4 whitespace-pre-wrap break-words text-micro leading-snug text-accent-ink">
                 {attribute.comment}
               </p>
             )}
