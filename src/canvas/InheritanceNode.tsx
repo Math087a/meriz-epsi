@@ -1,5 +1,5 @@
-import { useContext, useState } from 'react'
-import { Handle, Position } from '@xyflow/react'
+import { useContext, useEffect, useState } from 'react'
+import { Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
 import type { NodeProps } from '@xyflow/react'
 import { McdDispatchContext } from './dispatchContext'
 import type { InheritanceFlowNode } from './mcdToFlow'
@@ -12,10 +12,16 @@ const CONSTRAINTS: { value: InheritanceConstraint; label: string; desc: string }
   { value: 'XT', label: 'XT', desc: 'Partition (exactement 1 sous-type)' },
 ]
 
-export function InheritanceNode({ data, selected, isConnectable }: NodeProps<InheritanceFlowNode>) {
+export function InheritanceNode({ id, data, selected, isConnectable }: NodeProps<InheritanceFlowNode>) {
   const dispatch = useContext(McdDispatchContext)
+  const updateNodeInternals = useUpdateNodeInternals()
   const { inheritance, parentName, childrenNames } = data
   const [showMenu, setShowMenu] = useState(false)
+  const bottomHandleCount = Math.max(1, inheritance.childIds?.length ?? 0)
+
+  useEffect(() => {
+    updateNodeInternals(id)
+  }, [id, bottomHandleCount, updateNodeInternals])
 
   const handleSelectConstraint = (c: InheritanceConstraint) => {
     dispatch?.({ type: 'UPDATE_INHERITANCE', id: inheritance.id, patch: { constraint: c } })
@@ -94,23 +100,20 @@ export function InheritanceNode({ data, selected, isConnectable }: NodeProps<Inh
       )}
 
       {/* Points du bas dynamiques selon le nombre d'entités filles reliées */}
-      {(() => {
-        const count = Math.max(1, inheritance.childIds?.length ?? 0)
-        return Array.from({ length: count }, (_, i) => {
-          const leftPct = count === 1 ? 50 : 15 + (i * 70) / (count - 1)
-          return (
-            <Handle
-              key={`bottom-${i}`}
-              type="source"
-              id={`bottom-${i}`}
-              position={Position.Bottom}
-              style={{ left: `${leftPct}%` }}
-              className={count === 1 ? 'meriz-handle !bg-accent-ink' : 'meriz-handle'}
-              isConnectable={isConnectable}
-            />
-          )
-        })
-      })()}
+      {Array.from({ length: bottomHandleCount }, (_, i) => {
+        const leftPct = bottomHandleCount === 1 ? 50 : 15 + (i * 70) / (bottomHandleCount - 1)
+        return (
+          <Handle
+            key={`bottom-${i}`}
+            type="source"
+            id={`bottom-${i}`}
+            position={Position.Bottom}
+            style={{ left: `${leftPct}%` }}
+            className={bottomHandleCount === 1 ? 'meriz-handle !bg-accent-ink' : 'meriz-handle'}
+            isConnectable={isConnectable}
+          />
+        )
+      })}
       <Handle
         id="bloc"
         type="target"

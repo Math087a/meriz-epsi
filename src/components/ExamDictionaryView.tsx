@@ -8,6 +8,7 @@ import { useLanguage } from '../lib/useLanguage'
 import { newId } from '../lib/id'
 import { copyText } from '../lib/clipboard'
 import { saveFileAs } from '../lib/download'
+import { buildXlsxBlob, XLSX_MIME } from '../lib/exportExcel'
 import { Button } from './ui/Button'
 import { Icon } from './ui/Icon'
 import { Segmented } from './ui/Segmented'
@@ -132,10 +133,28 @@ export function ExamDictionaryView({ exam, dispatch, readOnly = false }: ExamDic
   }
 
   const handleExport = async () => {
-    const res = await saveFileAs('dictionnaire.csv', new Blob([toCsv()], { type: 'text/csv;charset=utf-8' }), t('Dictionnaire des données'), {
+    const res = await saveFileAs('dictionnaire.csv', new Blob(['\uFEFF' + toCsv()], { type: 'text/csv;charset=utf-8' }), t('Dictionnaire des données'), {
       'text/csv': ['.csv'],
     })
     toast(res === 'cancelled' ? t('Export annulé.') : t('Dictionnaire exporté en .csv.'))
+  }
+
+  const handleExportExcel = async () => {
+    const rows: string[][] = [
+      [t('Groupe'), t('Catégorie'), t('Donnée / Propriété'), t('Type'), t('Taille'), t('Règle / Commentaire')],
+      ...entries.map((e) => [
+        e.ownerName ?? t('Non affectée'),
+        e.ownerKind === 'table' ? t('Entité') : e.ownerKind === 'association' ? t('Association') : t('Non affectée'),
+        e.name,
+        e.type,
+        e.size,
+        e.comment,
+      ]),
+    ]
+    const res = await saveFileAs('dictionnaire.xlsx', buildXlsxBlob(t('Dictionnaire'), rows), t('Dictionnaire Excel (.xlsx)'), {
+      [XLSX_MIME]: ['.xlsx'],
+    })
+    toast(res === 'cancelled' ? t('Export annulé.') : t('Dictionnaire exporté en Excel (.xlsx).'))
   }
 
   const query = search.trim().toLowerCase()
@@ -218,6 +237,9 @@ export function ExamDictionaryView({ exam, dispatch, readOnly = false }: ExamDic
           </Button>
           <Button size="sm" onClick={() => void handleExport()} disabled={entries.length === 0}>
             {t('Exporter ce module (.csv)')}
+          </Button>
+          <Button size="sm" onClick={() => void handleExportExcel()} disabled={entries.length === 0}>
+            {t('Exporter Excel (.xlsx)')}
           </Button>
         </div>
       </div>
