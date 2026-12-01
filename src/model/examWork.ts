@@ -21,12 +21,28 @@ export interface ExamMpdEdge {
   targetHandle: string
 }
 
+export interface ExamMpdColumn {
+  id: string
+  name: string
+  sqlType: string
+  isPrimaryKey?: boolean
+  isForeignKey?: boolean
+}
+
+export interface ExamMpdTable {
+  id: string
+  name: string
+  columns: ExamMpdColumn[]
+  isCustom?: boolean
+}
+
 export interface ExamWork {
   dictionary: ExamDictionaryEntry[]
   dictTables?: string[]
   dictAssociations?: string[]
   mld: string
   mpd: string
+  mpdTables?: ExamMpdTable[]
   mpdEdges?: ExamMpdEdge[]
   sql: string
   code: string

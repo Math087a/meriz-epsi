@@ -1,5 +1,8 @@
 /** Phrases contextualisées et accords. */
 export const englishExtras: Readonly<Record<string, string>> = {
+  "Supprimer cette table": "Delete this table",
+  "Supprimer cette colonne": "Delete this column",
+  "FK": "FK",
   "Une propriété non affectée du dictionnaire n'a pas de nom.": "An unplaced dictionary property has no name.",
   "Corriger : supprimez cette ligne vide dans l’onglet « Non affectées » du dictionnaire.": "Fix: delete this empty row in the 'Unplaced' tab of the dictionary.",
   "Supprimer cette propriété vide": "Delete this empty property",

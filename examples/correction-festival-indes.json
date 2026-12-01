@@ -1,0 +1,222 @@
+{
+  "format": "meriz-mcd",
+  "version": 2,
+  "mode": "controle",
+  "name": "Correction - Le Festival des Indes",
+  "mcd": {
+    "properties": [
+      { "id": "p-scene-id", "name": "id_scene", "type": "entier" },
+      { "id": "p-scene-nom", "name": "nom_scene", "type": "texte", "size": 100 },
+      { "id": "p-scene-cap", "name": "capacite_accueil", "type": "entier" },
+
+      { "id": "p-agent-id", "name": "id_agent", "type": "entier" },
+      { "id": "p-agent-nom", "name": "nom_agent", "type": "texte", "size": 100 },
+      { "id": "p-agent-tel", "name": "num_tel_agent", "type": "texte", "size": 20 },
+      { "id": "p-agent-mail", "name": "email_agent", "type": "texte", "size": 150 },
+
+      { "id": "p-group-id", "name": "id_group", "type": "entier" },
+      { "id": "p-group-nom", "name": "nom_group", "type": "texte", "size": 100 },
+      { "id": "p-group-style", "name": "style_musical", "type": "texte", "size": 50 },
+      { "id": "p-group-pays", "name": "pays_origine", "type": "texte", "size": 50 },
+
+      { "id": "p-conc-date", "name": "date_concert", "type": "date" },
+      { "id": "p-conc-heure", "name": "heure_debut", "type": "heure" },
+      { "id": "p-conc-duree", "name": "duree", "type": "entier", "comment": "En minutes" },
+
+      { "id": "p-fest-id", "name": "id_festivalier", "type": "entier" },
+      { "id": "p-fest-nom", "name": "nom", "type": "texte", "size": 100 },
+      { "id": "p-fest-prenom", "name": "prenom", "type": "texte", "size": 100 },
+      { "id": "p-fest-mail", "name": "mail", "type": "texte", "size": 150 },
+
+      { "id": "p-billet-id", "name": "id_billet", "type": "entier" },
+      { "id": "p-billet-code", "name": "code_barre", "type": "texte", "size": 50 },
+
+      { "id": "p-pass-id", "name": "id_pass", "type": "entier" },
+      { "id": "p-pass-nom", "name": "nom_pass", "type": "texte", "size": 50 },
+      { "id": "p-pass-prix", "name": "prix", "type": "decimal", "size": 10 }
+    ],
+    "entities": [
+      {
+        "id": "e-scene",
+        "name": "Scene",
+        "attributes": [
+          { "order": 0, "propertyId": "p-scene-id", "isIdentifier": true },
+          { "order": 1, "propertyId": "p-scene-nom", "isIdentifier": false },
+          { "order": 2, "propertyId": "p-scene-cap", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "e-group",
+        "name": "Group",
+        "attributes": [
+          { "order": 0, "propertyId": "p-group-id", "isIdentifier": true },
+          { "order": 1, "propertyId": "p-group-nom", "isIdentifier": false },
+          { "order": 2, "propertyId": "p-group-style", "isIdentifier": false },
+          { "order": 3, "propertyId": "p-group-pays", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "e-agent",
+        "name": "Agent",
+        "attributes": [
+          { "order": 0, "propertyId": "p-agent-id", "isIdentifier": true },
+          { "order": 1, "propertyId": "p-agent-nom", "isIdentifier": false },
+          { "order": 2, "propertyId": "p-agent-tel", "isIdentifier": false },
+          { "order": 3, "propertyId": "p-agent-mail", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "e-festivalier",
+        "name": "Festivaliers",
+        "attributes": [
+          { "order": 0, "propertyId": "p-fest-id", "isIdentifier": true },
+          { "order": 1, "propertyId": "p-fest-nom", "isIdentifier": false },
+          { "order": 2, "propertyId": "p-fest-prenom", "isIdentifier": false },
+          { "order": 3, "propertyId": "p-fest-mail", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "e-billet",
+        "name": "Billets",
+        "attributes": [
+          { "order": 0, "propertyId": "p-billet-id", "isIdentifier": true },
+          { "order": 1, "propertyId": "p-billet-code", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "e-pass",
+        "name": "Type_Pass",
+        "attributes": [
+          { "order": 0, "propertyId": "p-pass-id", "isIdentifier": true },
+          { "order": 1, "propertyId": "p-pass-nom", "isIdentifier": false },
+          { "order": 2, "propertyId": "p-pass-prix", "isIdentifier": false }
+        ]
+      }
+    ],
+    "associations": [
+      {
+        "id": "a-concert",
+        "name": "Concert",
+        "attributes": [
+          { "order": 0, "propertyId": "p-conc-date", "isIdentifier": false },
+          { "order": 1, "propertyId": "p-conc-heure", "isIdentifier": false },
+          { "order": 2, "propertyId": "p-conc-duree", "isIdentifier": false }
+        ],
+        "legs": [
+          {
+            "id": "leg-group-concert",
+            "entityId": "e-group",
+            "cardinality": { "min": 1, "max": "n" }
+          },
+          {
+            "id": "leg-scene-concert",
+            "entityId": "e-scene",
+            "cardinality": { "min": 1, "max": "n" }
+          }
+        ]
+      },
+      {
+        "id": "a-occuper",
+        "name": "s'occupe",
+        "attributes": [],
+        "legs": [
+          {
+            "id": "leg-group-agent",
+            "entityId": "e-group",
+            "cardinality": { "min": 0, "max": 1 }
+          },
+          {
+            "id": "leg-agent-group",
+            "entityId": "e-agent",
+            "cardinality": { "min": 1, "max": "n" }
+          }
+        ]
+      },
+      {
+        "id": "a-acheter",
+        "name": "achetent",
+        "attributes": [],
+        "legs": [
+          {
+            "id": "leg-fest-billet",
+            "entityId": "e-festivalier",
+            "cardinality": { "min": 1, "max": "n" }
+          },
+          {
+            "id": "leg-billet-fest",
+            "entityId": "e-billet",
+            "cardinality": { "min": 1, "max": 1 }
+          }
+        ]
+      },
+      {
+        "id": "a-correspondre",
+        "name": "correspondre",
+        "attributes": [],
+        "legs": [
+          {
+            "id": "leg-billet-pass",
+            "entityId": "e-billet",
+            "cardinality": { "min": 1, "max": 1 }
+          },
+          {
+            "id": "leg-pass-billet",
+            "entityId": "e-pass",
+            "cardinality": { "min": 0, "max": "n" }
+          }
+        ]
+      }
+    ],
+    "postits": [
+      {
+        "id": "post-concert",
+        "title": "1. SCENE & GROUPE (n --- n)",
+        "content": "Plusieurs groupes jouent sur plusieurs scenes -> 1,n des deux cotes.\nEn MLD, l'association Concert devient donc une TABLE DE LIAISON avec #id_group, #id_scene, date_concert, heure_debut, duree.",
+        "mode": "text",
+        "color": "yellow"
+      },
+      {
+        "id": "post-agent",
+        "title": "2. AGENT & GROUPE (0,1 --- 1,n)",
+        "content": "Un petit groupe peut ne pas avoir d'agent -> 0,1 cote Group.\nLa cle etrangere #id_agent migre dans Group (et accepte NULL).",
+        "mode": "text",
+        "color": "green"
+      },
+      {
+        "id": "post-pass",
+        "title": "3. TYPE_PASS EST UNE ENTITE",
+        "content": "Pour ne pas repeter le nom et le prix du pass sur chaque billet vendu, on cree l'entite Type_Pass.\nChaque Billet pointe vers un seul Type_Pass (1,1), donc #id_pass migre dans Billets.",
+        "mode": "text",
+        "color": "blue"
+      }
+    ]
+  },
+  "layout": {
+    "e-scene": { "x": 80, "y": 80 },
+    "a-concert": { "x": 380, "y": 80 },
+    "e-group": { "x": 680, "y": 80 },
+    "a-occuper": { "x": 980, "y": 80 },
+    "e-agent": { "x": 1240, "y": 80 },
+
+    "e-festivalier": { "x": 80, "y": 420 },
+    "a-acheter": { "x": 380, "y": 420 },
+    "e-billet": { "x": 680, "y": 420 },
+    "a-correspondre": { "x": 980, "y": 420 },
+    "e-pass": { "x": 1240, "y": 420 },
+
+    "post-concert": { "x": 200, "y": 240 },
+    "post-agent": { "x": 980, "y": 240 },
+    "post-pass": { "x": 680, "y": 580 }
+  },
+  "mpd": {
+    "dialect": "mysql",
+    "overrides": {}
+  },
+  "exam": {
+    "dictionary": [],
+    "mld": "Scene (id_scene, nom_scene, capacite_accueil)\nAgent (id_agent, nom_agent, num_tel_agent, email_agent)\nGroup (id_group, nom_group, style_musical, pays_origine, #id_agent)\nConcert (#id_group, #id_scene, date_concert, heure_debut, duree)\n\nFestivaliers (id_festivalier, nom, prenom, mail)\nType_Pass (id_pass, nom_pass, prix)\nBillets (id_billet, code_barre, #id_festivalier, #id_pass)",
+    "mpd": "",
+    "sql": "",
+    "code": ""
+  }
+}

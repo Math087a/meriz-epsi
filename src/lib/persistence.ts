@@ -12,7 +12,7 @@ import type {
   Property,
 } from '../model/mcd'
 import { ATTRIBUTE_TYPES } from '../model/mcd'
-import type { ExamDictionaryEntry, ExamMpdEdge, ExamWork } from '../model/examWork'
+import type { ExamDictionaryEntry, ExamMpdColumn, ExamMpdEdge, ExamMpdTable, ExamWork } from '../model/examWork'
 import type { McdLayout, Position } from '../model/layout'
 import type { McdEditorState } from '../model/mcdReducer'
 import type { MpdSettings } from '../model/mpd'
@@ -478,12 +478,38 @@ function parseExamWork(raw: unknown): ExamWork | undefined {
       }
     }
   }
+  const mpdTables: ExamMpdTable[] = []
+  if (Array.isArray(raw.mpdTables)) {
+    for (const tbl of raw.mpdTables) {
+      if (isRecord(tbl) && typeof tbl.id === 'string' && typeof tbl.name === 'string' && Array.isArray(tbl.columns)) {
+        const columns: ExamMpdColumn[] = []
+        for (const col of tbl.columns) {
+          if (isRecord(col) && typeof col.id === 'string' && typeof col.name === 'string' && typeof col.sqlType === 'string') {
+            columns.push({
+              id: col.id,
+              name: col.name,
+              sqlType: col.sqlType,
+              ...(col.isPrimaryKey === true ? { isPrimaryKey: true } : {}),
+              ...(col.isForeignKey === true ? { isForeignKey: true } : {}),
+            })
+          }
+        }
+        mpdTables.push({
+          id: tbl.id,
+          name: tbl.name,
+          columns,
+          ...(tbl.isCustom === true ? { isCustom: true } : {}),
+        })
+      }
+    }
+  }
   return {
     dictionary,
     ...(dictTables.length > 0 ? { dictTables } : {}),
     ...(dictAssociations.length > 0 ? { dictAssociations } : {}),
     mld: typeof raw.mld === 'string' ? raw.mld : '',
     mpd: typeof raw.mpd === 'string' ? raw.mpd : '',
+    ...(mpdTables.length > 0 ? { mpdTables } : {}),
     ...(mpdEdges.length > 0 ? { mpdEdges } : {}),
     sql: typeof raw.sql === 'string' ? raw.sql : '',
     code: typeof raw.code === 'string' ? raw.code : '',

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react'
 import type { Dispatch } from 'react'
 import {
   applyNodeChanges,
@@ -12,7 +12,7 @@ import {
 import type { Connection, Edge, EdgeChange, Node, NodeChange, NodeProps } from '@xyflow/react'
 import type { Mcd } from '../model/mcd'
 import type { McdAction } from '../model/mcdReducer'
-import type { ExamMpdEdge, ExamWork } from '../model/examWork'
+import type { ExamMpdColumn, ExamMpdEdge, ExamMpdTable, ExamWork } from '../model/examWork'
 import type { MpdSettings, MpdTable, SqlDialect } from '../model/mpd'
 import { buildMpd, SQL_DIALECTS } from '../model/mpd'
 import { mcdToMld } from '../model/mld'
@@ -38,26 +38,83 @@ interface ExamMpdViewProps {
   isActive: boolean
 }
 
-type ExamTableFlowNode = Node<{ table: MpdTable }, 'examTable'>
+interface ExamMpdColumnView {
+  id: string
+  name: string
+  sqlType: string
+  isPrimaryKey: boolean
+  isForeignKey: boolean
+  isCustom: boolean
+}
+
+interface ExamMpdTableView {
+  id: string
+  name: string
+  isCustom: boolean
+  columns: ExamMpdColumnView[]
+}
+
+interface ExamMpdActions {
+  readOnly: boolean
+  onRenameTable: (tableId: string, name: string) => void
+  onDeleteTable: (tableId: string) => void
+  onAddColumn: (tableId: string) => void
+  onUpdateColumn: (tableId: string, colId: string, patch: Partial<ExamMpdColumn>) => void
+  onDeleteColumn: (tableId: string, colId: string) => void
+}
+
+const ExamMpdActionsContext = createContext<ExamMpdActions | null>(null)
+
+type ExamTableFlowNode = Node<{ table: ExamMpdTableView }, 'examTable'>
 
 function ExamTableNode({ data, selected }: NodeProps<ExamTableFlowNode>) {
   useLanguage()
   const { table } = data
+  const actions = useContext(ExamMpdActionsContext)
+  const readOnly = actions?.readOnly ?? true
+
   return (
     <div
-      className={`min-w-52 rounded-node border bg-surface text-ink shadow-soft ${
+      className={`min-w-60 rounded-node border bg-surface text-ink shadow-soft ${
         selected ? 'border-mark ring-3 ring-mark/45 ring-offset-2 ring-offset-canvas' : 'border-line-strong'
       }`}
     >
-      <div className="rounded-t-node border-b border-line bg-accent-soft px-3 py-2 text-center text-sm font-semibold tracking-tight text-ink">
-        {table.name}
+      <div
+        className={`flex items-center justify-between gap-2 rounded-t-node border-b border-line px-3 py-2 text-sm font-semibold tracking-tight ${
+          table.isCustom ? 'bg-accent text-on-accent' : 'bg-accent-soft text-ink'
+        }`}
+      >
+        {table.isCustom && !readOnly ? (
+          <input
+            type="text"
+            value={table.name}
+            onChange={(e) => actions?.onRenameTable(table.id, e.target.value)}
+            onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            className="nodrag nopan min-w-0 flex-1 rounded bg-black/15 px-1.5 py-0.5 text-center text-sm font-semibold text-on-accent placeholder:text-on-accent/70 focus:outline-none"
+          />
+        ) : (
+          <span className="flex-1 text-center">{table.name}</span>
+        )}
+        {table.isCustom && !readOnly && (
+          <button
+            type="button"
+            title={t('Supprimer cette table')}
+            aria-label={t('Supprimer cette table')}
+            onClick={() => actions?.onDeleteTable(table.id)}
+            onPointerDown={(e) => e.stopPropagation()}
+            className="nodrag nopan shrink-0 rounded px-1 text-xs opacity-80 hover:bg-black/20 hover:opacity-100"
+          >
+            ✕
+          </button>
+        )}
       </div>
       <ul className="py-1.5 font-mono text-xs leading-6">
         {table.columns.length === 0 ? (
           <li className="px-3 py-1 italic text-ink-soft">{t('Aucune colonne')}</li>
         ) : (
           table.columns.map((column) => (
-            <li key={column.id} className="relative flex items-center gap-3 px-3 py-0.5 hover:bg-surface-soft">
+            <li key={column.id} className="relative flex items-center gap-2 px-3 py-0.5 hover:bg-surface-soft">
               <Handle
                 type="target"
                 id={`target:${column.id}`}
@@ -70,14 +127,69 @@ function ExamTableNode({ data, selected }: NodeProps<ExamTableFlowNode>) {
                 position={Position.Left}
                 className="!h-2.5 !w-2.5 !border-line-strong !bg-surface opacity-0 hover:opacity-100 hover:!bg-accent"
               />
-              <span className={column.isPrimaryKey ? 'font-medium underline decoration-accent-ink underline-offset-2' : ''}>
-                {column.name}
-              </span>
-              <span className="ml-auto text-ink-soft">{column.sqlType}</span>
-              {column.isPrimaryKey && (
-                <span className="rounded-full bg-accent-soft px-1.5 text-nano font-medium text-accent-ink">
-                  {t('clé')}
-                </span>
+              {column.isCustom && !readOnly ? (
+                <>
+                  <input
+                    type="text"
+                    value={column.name}
+                    onChange={(e) => actions?.onUpdateColumn(table.id, column.id, { name: e.target.value })}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    className={`nodrag nopan min-w-20 flex-1 rounded border border-line bg-shell/40 px-1 py-0.5 text-xs ${
+                      column.isPrimaryKey ? 'font-medium underline decoration-accent-ink underline-offset-2' : ''
+                    }`}
+                  />
+                  <input
+                    type="text"
+                    value={column.sqlType}
+                    onChange={(e) => actions?.onUpdateColumn(table.id, column.id, { sqlType: e.target.value })}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    className="nodrag nopan w-20 rounded border border-line bg-shell/40 px-1 py-0.5 text-xs text-ink-soft"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => actions?.onUpdateColumn(table.id, column.id, { isPrimaryKey: !column.isPrimaryKey })}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className={`nodrag nopan rounded-full px-1.5 text-nano font-medium ${
+                      column.isPrimaryKey ? 'bg-accent text-on-accent' : 'border border-line text-ink-soft hover:text-ink'
+                    }`}
+                  >
+                    {t('clé')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => actions?.onUpdateColumn(table.id, column.id, { isForeignKey: !column.isForeignKey })}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className={`nodrag nopan rounded-full px-1.5 text-nano font-medium ${
+                      column.isForeignKey ? 'bg-accent-soft text-accent-ink ring-1 ring-accent-ink/40' : 'border border-line text-ink-soft hover:text-ink'
+                    }`}
+                  >
+                    {t('FK')}
+                  </button>
+                  <button
+                    type="button"
+                    title={t('Supprimer cette colonne')}
+                    aria-label={t('Supprimer cette colonne')}
+                    onClick={() => actions?.onDeleteColumn(table.id, column.id)}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className="nodrag nopan rounded px-1 text-micro text-ink-soft hover:bg-danger-soft hover:text-danger"
+                  >
+                    ✕
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className={column.isPrimaryKey ? 'font-medium underline decoration-accent-ink underline-offset-2' : ''}>
+                    {column.name}
+                  </span>
+                  <span className="ml-auto text-ink-soft">{column.sqlType}</span>
+                  {column.isPrimaryKey && (
+                    <span className="rounded-full bg-accent-soft px-1.5 text-nano font-medium text-accent-ink">
+                      {t('clé')}
+                    </span>
+                  )}
+                </>
               )}
               <Handle
                 type="target"
@@ -95,6 +207,18 @@ function ExamTableNode({ data, selected }: NodeProps<ExamTableFlowNode>) {
           ))
         )}
       </ul>
+      {!readOnly && (
+        <div className="border-t border-line px-3 py-1">
+          <button
+            type="button"
+            onClick={() => actions?.onAddColumn(table.id)}
+            onPointerDown={(e) => e.stopPropagation()}
+            className="nodrag nopan text-micro font-medium text-accent-ink hover:underline"
+          >
+            + {t('Colonne')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -112,14 +236,14 @@ function rawMcdToExamTables(mcd: Mcd, settings: MpdSettings): MpdTable[] {
   )
 }
 
-function buildExamNodes(tables: MpdTable[]): ExamTableFlowNode[] {
+function buildExamNodes(tables: ExamMpdTableView[]): ExamTableFlowNode[] {
   const cols = Math.max(1, Math.ceil(Math.sqrt(tables.length)))
   return tables.map((table, index) => ({
     id: table.id,
     type: 'examTable',
     position: {
-      x: (index % cols) * 300 + 40,
-      y: Math.floor(index / cols) * 240 + 40,
+      x: (index % cols) * 320 + 40,
+      y: Math.floor(index / cols) * 260 + 40,
     },
     data: { table },
   }))
@@ -148,7 +272,115 @@ export function ExamMpdView({
   const [mappingOpen, setMappingOpen] = useState(true)
   const visibilityClass = isActive ? 'flex min-h-0 flex-1 flex-col' : 'hidden'
 
-  const tables = useMemo(() => rawMcdToExamTables(mcd, settings), [mcd, settings])
+  const baseTables = useMemo(() => rawMcdToExamTables(mcd, settings), [mcd, settings])
+  const storedMpdTables = useMemo(() => exam?.mpdTables ?? [], [exam?.mpdTables])
+  const tables: ExamMpdTableView[] = useMemo(() => {
+    const extraByTableId = new Map<string, ExamMpdColumn[]>()
+    const customTables: ExamMpdTable[] = []
+    for (const tEntry of storedMpdTables) {
+      if (tEntry.isCustom) customTables.push(tEntry)
+      else extraByTableId.set(tEntry.id, tEntry.columns)
+    }
+    const entityViews: ExamMpdTableView[] = baseTables.map((tbl) => ({
+      id: tbl.id,
+      name: tbl.name,
+      isCustom: false,
+      columns: [
+        ...tbl.columns.map((c) => ({
+          id: c.id,
+          name: c.name,
+          sqlType: c.sqlType,
+          isPrimaryKey: c.isPrimaryKey,
+          isForeignKey: false,
+          isCustom: false,
+        })),
+        ...(extraByTableId.get(tbl.id) ?? []).map((c) => ({
+          id: c.id,
+          name: c.name,
+          sqlType: c.sqlType,
+          isPrimaryKey: Boolean(c.isPrimaryKey),
+          isForeignKey: Boolean(c.isForeignKey),
+          isCustom: true,
+        })),
+      ],
+    }))
+    const customViews: ExamMpdTableView[] = customTables.map((tbl) => ({
+      id: tbl.id,
+      name: tbl.name,
+      isCustom: true,
+      columns: tbl.columns.map((c) => ({
+        id: c.id,
+        name: c.name,
+        sqlType: c.sqlType,
+        isPrimaryKey: Boolean(c.isPrimaryKey),
+        isForeignKey: Boolean(c.isForeignKey),
+        isCustom: true,
+      })),
+    }))
+    return [...entityViews, ...customViews]
+  }, [baseTables, storedMpdTables])
+
+  const updateMpdTables = useCallback(
+    (updater: (prev: ExamMpdTable[]) => ExamMpdTable[]) => {
+      if (readOnly) return
+      dispatch({ type: 'UPDATE_EXAM_WORK', patch: { mpdTables: updater(storedMpdTables) } })
+    },
+    [readOnly, storedMpdTables, dispatch],
+  )
+
+  const handleAddTable = () => {
+    const idx = storedMpdTables.filter((tEntry) => tEntry.isCustom).length + 1
+    updateMpdTables((prev) => [
+      ...prev,
+      { id: newId(), name: `Table_${idx}`, isCustom: true, columns: [] },
+    ])
+  }
+
+  const mpdActions = useMemo<ExamMpdActions>(
+    () => ({
+      readOnly,
+      onRenameTable: (tableId, name) =>
+        updateMpdTables((prev) => prev.map((tbl) => (tbl.id === tableId ? { ...tbl, name } : tbl))),
+      onDeleteTable: (tableId) => {
+        updateMpdTables((prev) => prev.filter((tbl) => tbl.id !== tableId))
+        dispatch({
+          type: 'UPDATE_EXAM_WORK',
+          patch: { mpdEdges: (exam?.mpdEdges ?? []).filter((e) => e.source !== tableId && e.target !== tableId) },
+        })
+      },
+      onAddColumn: (tableId) => {
+        const newCol: ExamMpdColumn = {
+          id: newId(),
+          name: 'colonne',
+          sqlType: 'INT',
+          isForeignKey: true,
+        }
+        updateMpdTables((prev) => {
+          const exists = prev.some((tbl) => tbl.id === tableId)
+          if (exists) {
+            return prev.map((tbl) => (tbl.id === tableId ? { ...tbl, columns: [...tbl.columns, newCol] } : tbl))
+          }
+          return [...prev, { id: tableId, name: '', isCustom: false, columns: [newCol] }]
+        })
+      },
+      onUpdateColumn: (tableId, colId, patch) =>
+        updateMpdTables((prev) =>
+          prev.map((tbl) =>
+            tbl.id === tableId
+              ? { ...tbl, columns: tbl.columns.map((c) => (c.id === colId ? { ...c, ...patch } : c)) }
+              : tbl,
+          ),
+        ),
+      onDeleteColumn: (tableId, colId) =>
+        updateMpdTables((prev) =>
+          prev.map((tbl) =>
+            tbl.id === tableId ? { ...tbl, columns: tbl.columns.filter((c) => c.id !== colId) } : tbl,
+          ),
+        ),
+    }),
+    [readOnly, updateMpdTables, dispatch, exam?.mpdEdges],
+  )
+
   const [nodes, setNodes] = useState<ExamTableFlowNode[]>(() => buildExamNodes(tables))
   const [revealed, setRevealed] = useState(isActive)
 
@@ -255,7 +487,9 @@ export function ExamMpdView({
       return `${tbl?.name ?? tableId}.${col?.name ?? colId}`
     }
     const lines = tables.map((tbl) => {
-      const cols = tbl.columns.map((c) => `${c.name} ${c.sqlType}${c.isPrimaryKey ? ' PK' : ''}`).join(', ')
+      const cols = tbl.columns
+        .map((c) => `${c.name} ${c.sqlType}${c.isPrimaryKey ? ' PK' : ''}${c.isForeignKey ? ' FK' : ''}`)
+        .join(', ')
       return `${tbl.name} (${cols})`
     })
     const links = rawEdges.map((e) => `${colName(e.source, e.sourceHandle)} -> ${colName(e.target, e.targetHandle)}`)
@@ -299,6 +533,11 @@ export function ExamMpdView({
           </span>
           {t('Mappage des types')}
         </Button>
+        {!readOnly && (
+          <Button size="sm" variant="ghost" onClick={handleAddTable}>
+            + {t('Nouvelle table')}
+          </Button>
+        )}
         <Button size="sm" onClick={() => void handleExport()} disabled={tables.length === 0}>
           {t('Exporter ce module (.txt)')}
         </Button>
@@ -317,6 +556,7 @@ export function ExamMpdView({
             </div>
           ) : (
             revealed && (
+              <ExamMpdActionsContext.Provider value={mpdActions}>
               <ReactFlowProvider>
                 <ReactFlow<ExamTableFlowNode>
                   nodes={nodes}
@@ -347,6 +587,7 @@ export function ExamMpdView({
                   <Background gap={16} />
                 </ReactFlow>
               </ReactFlowProvider>
+              </ExamMpdActionsContext.Provider>
             )
           )}
         </div>
@@ -372,7 +613,7 @@ export function ExamMpdView({
                 </tr>
               </thead>
               <tbody>
-                {tables.map((table) => (
+                {baseTables.map((table) => (
                   <Fragment key={table.id}>
                     <tr>
                       <th
