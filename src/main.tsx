@@ -1,6 +1,7 @@
 import { ToastProvider } from './components/ui/ToastProvider'
 import { DesktopUpdates } from './components/DesktopUpdates'
-import { StrictMode } from 'react'
+import { Component, StrictMode } from 'react'
+import type { ReactNode } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { StartupUpdate } from './components/StartupUpdate'
 import { updateBeforeStartup } from './lib/desktopUpdate'
@@ -18,12 +19,43 @@ import { SessionProvider } from './components/SessionProvider.tsx'
 
 const root = createRoot(document.getElementById('root')!)
 
+class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-canvas p-6 text-center text-ink">
+          <h1 className="text-lg font-semibold">Une erreur d’affichage est survenue</h1>
+          <p className="max-w-md text-sm text-ink-soft">
+            Une mise à jour vient probablement d’être publiée. Recharge la page pour récupérer la dernière version (tes documents enregistrés sur l’appareil sont conservés).
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-control bg-accent px-4 py-2 text-sm font-medium text-on-accent"
+          >
+            Recharger l’application
+          </button>
+        </main>
+      )
+    }
+    return this.props.children
+  }
+}
+
 function renderApplication() {
   root.render(
     <StrictMode>
-      <SessionProvider>
-        <ToastProvider><DesktopUpdates><App /></DesktopUpdates></ToastProvider>
-      </SessionProvider>
+      <RootErrorBoundary>
+        <SessionProvider>
+          <ToastProvider><DesktopUpdates><App /></DesktopUpdates></ToastProvider>
+        </SessionProvider>
+      </RootErrorBoundary>
     </StrictMode>,
   )
 }
