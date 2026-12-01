@@ -77,7 +77,7 @@ export function AssociationNode({ data, selected, isConnectable }: NodeProps<Ass
           ))}
         </ul>
       )}
-      {/* Les quatre ronds du bord, points de départ d'une patte. */}
+      {/* Les quatre ronds du bord, points de départ et d'arrivée d'une patte. */}
       {ANCHOR_SIDES.map((side) => (
         <Handle
           key={side}
@@ -88,6 +88,14 @@ export function AssociationNode({ data, selected, isConnectable }: NodeProps<Ass
           isConnectable={isConnectable}
         />
       ))}
+      <Handle
+        id="bloc"
+        type="target"
+        position={SIDE_POSITIONS.top}
+        className="meriz-drop"
+        isConnectable={isConnectable}
+        isConnectableStart={false}
+      />
     </div>
   )
 }

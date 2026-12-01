@@ -95,7 +95,7 @@ export function EntityNode({ data, selected, isConnectable }: NodeProps<EntityFl
         <Handle
           key={side}
           id={side}
-          type="target"
+          type="source"
           position={SIDE_POSITIONS[side]}
           className="meriz-handle"
           isConnectable={isConnectable}
